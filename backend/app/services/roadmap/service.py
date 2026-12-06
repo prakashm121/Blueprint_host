@@ -1,10 +1,18 @@
-﻿import logging
+import json
+import logging
 from typing import List
 from app.ai.gateway import ai_gateway
 from app.prompts.roadmap.roadmap_prompts import build_roadmap_prompt, build_weekly_prompt, build_daily_prompt
-from app.services.roadmap.schemas import RoadmapMilestone, WeeklyTask, DailyTask
+from app.services.roadmap.schemas import RoadmapMilestone, WeeklyTask, WeeklyPlanOutput, DailyTask
 
 logger = logging.getLogger("placementos.roadmap.service")
+
+
+def _strip_json_fences(text: str) -> str:
+    cleaned = (text or "").strip()
+    if cleaned.startswith("```"):
+        cleaned = "\n".join(cleaned.split("\n")[1:-1]).strip()
+    return cleaned
 
 async def generate_role_roadmap_async(
     target_role: str,
@@ -16,33 +24,31 @@ async def generate_role_roadmap_async(
     # We'll just let Gateway return text and parse it here since Gateway's T is for BaseModel, not List[BaseModel].
     # Actually, Gateway can return text if no schema is passed.
     try:
-        import json
         text = await ai_gateway.generate(
             task="roadmap_generation",
             prompt=prompt,
             timeout=120.0
         )
-        data = json.loads(text)
+        data = json.loads(_strip_json_fences(text))
         return [RoadmapMilestone(**item) for item in data]
     except Exception as e:
         logger.error(f"Failed to generate roadmap: {e}")
         return []
 
 async def generate_weekly_tasks_async(
-    active_milestone: str,
-    available_hours: int,
+    ctx: dict,
+    carry_over_titles: list[str],
     new_count: int,
 ) -> List[WeeklyTask]:
-    prompt = build_weekly_prompt(active_milestone, available_hours, new_count)
+    prompt = build_weekly_prompt(ctx, carry_over_titles, new_count)
     try:
-        import json
-        text = await ai_gateway.generate(
+        result = await ai_gateway.generate(
             task="weekly_planner",
             prompt=prompt,
-            timeout=120.0
+            schema=WeeklyPlanOutput,
+            timeout=120.0,
         )
-        data = json.loads(text)
-        return [WeeklyTask(**item) for item in data]
+        return list(result.tasks)[:new_count]
     except Exception as e:
         logger.error(f"Failed to generate weekly tasks: {e}")
         return []
@@ -53,13 +59,12 @@ async def generate_daily_breakdown_async(
 ) -> List[DailyTask]:
     prompt = build_daily_prompt(task_titles, available_minutes)
     try:
-        import json
         text = await ai_gateway.generate(
             task="daily_breakdown",
             prompt=prompt,
             timeout=120.0
         )
-        data = json.loads(text)
+        data = json.loads(_strip_json_fences(text))
         return [DailyTask(**item) for item in data]
     except Exception as e:
         logger.error(f"Failed to generate daily breakdown: {e}")

@@ -44,12 +44,11 @@ def trigger_scan_planner_reminders(
 
 @router.post("/quiz-restock")
 async def trigger_quiz_restock(
-    x_internal_secret: str = Header(..., alias="X-Internal-Secret"),
+    x_internal_secret: str | None = Header(default=None, alias="X-Internal-Secret"),
     db: Session = Depends(get_db)
 ):
-    if not hmac.compare_digest(x_internal_secret, settings.INTERNAL_TRIGGER_SECRET):
-        raise HTTPException(status_code=401, detail="Invalid internal secret")
-    
+    _verify_internal_secret(x_internal_secret)
+
     logger.info("Internal trigger: quiz restock started")
     result = await bulk_restock_questions(db, max_scopes=1)
     return result

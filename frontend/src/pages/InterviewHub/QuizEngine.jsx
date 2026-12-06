@@ -1,8 +1,6 @@
-﻿import { useState, useEffect, useRef } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { supabase } from '../../lib/supabase';
-import { api } from '../../api';
+import { useState, useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { API_BASE_URL, api, getAuthHeaders } from '../../api';
 import quizData from '../../data/quiz_filters.json';
 
 const SECTION_ICONS = {
@@ -31,7 +29,6 @@ const SECTION_ICONS = {
 };
 
 export default function QuizEngine() {
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const section = searchParams.get('section') || '';
@@ -53,14 +50,9 @@ export default function QuizEngine() {
     setGenStatus("Initializing AI Generation...");
     setError(null);
     try {
-      const token = localStorage.getItem('token');
-      const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
-      const response = await fetch(`${apiBase}/api/v1/hub/quiz/generate/stream`, {
+      const response = await fetch(`${API_BASE_URL}/api/v1/hub/quiz/generate/stream`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { "Authorization": `Bearer ${token}` } : {})
-        },
+        headers: getAuthHeaders(),
         body: JSON.stringify({
           section: section || null,
           topic: topic || null,
@@ -70,6 +62,22 @@ export default function QuizEngine() {
           skill: null
         })
       });
+
+      if (!response.ok) {
+        if (response.status === 401 || response.status === 403) {
+          setError("Your session expired. Please sign in again.");
+          setGenerating(false);
+          return;
+        }
+        let msg = `Generation failed (${response.status})`;
+        try {
+          const errJson = await response.json();
+          if (errJson?.detail) msg = errJson.detail;
+        } catch {}
+        setError(msg);
+        setGenerating(false);
+        return;
+      }
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder("utf-8");
@@ -94,12 +102,12 @@ export default function QuizEngine() {
                   setError(data.error);
                   setGenerating(false);
                 }
-              } catch(e) {}
+              } catch {}
             }
           }
         }
       }
-    } catch (e) {
+    } catch {
       setError("Generation request failed.");
       setGenerating(false);
     }
@@ -132,7 +140,6 @@ export default function QuizEngine() {
 
   // ── Fetch questions ──────────────────────────────────────────────────────
   const [isPoolExhausted, setIsPoolExhausted] = useState(false);
-  const [remainingCount, setRemainingCount] = useState(null);
 
   const startQuizSession = (replay = false) => {
     setLoading(true);
@@ -161,7 +168,6 @@ export default function QuizEngine() {
           setQuizStarted(true);
           setQuizCompleted(false);
           setIsPoolExhausted(res.data.completed);
-          setRemainingCount(res.data.remaining_questions);
         }
       })
       .catch(() => setError('Failed to seed evaluation nodes. Please sync connection and retry.'))
@@ -176,7 +182,7 @@ export default function QuizEngine() {
       setTimeLeft(prev => {
         if (prev <= 1) {
           clearInterval(timerRef.current);
-          handleSubmitAttempt(true);   // auto-submit on timeout
+          handleSubmitAttempt();   // auto-submit on timeout
           return 0;
         }
         return prev - 1;
@@ -204,7 +210,7 @@ export default function QuizEngine() {
    * Questions with no selection are skipped — the server only evaluates
    * what was actually answered.
    */
-  const handleSubmitAttempt = (timedOut = false) => {
+  const handleSubmitAttempt = () => {
     clearInterval(timerRef.current);
 
     const answers = questions
@@ -236,10 +242,6 @@ export default function QuizEngine() {
   };
 
   // ── Derived helpers for results view ────────────────────────────────────
-  const resultMap = attemptResult
-    ? Object.fromEntries(attemptResult.results.map(r => [r.quiz_id, r]))
-    : {};
-
   const reviewQuestion = attemptResult?.results[reviewIdx] ?? null;
 
   const answeredCount = Object.keys(selectedAnswers).length;

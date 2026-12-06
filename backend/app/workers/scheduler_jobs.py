@@ -12,9 +12,10 @@ is now inline (synchronous), so there are no background jobs that can get stuck.
 import logging
 from datetime import datetime, timezone
 
+from sqlalchemy.orm import joinedload
+
 from app.db.session import SessionLocal
-from app.models.planner import PlannerTask
-from app.models.user import User
+from app.models.planner import PlannerTask, WeeklyPlan
 from app.services.notification_service import notify_planner_reminder
 from zoneinfo import ZoneInfo
 
@@ -35,6 +36,8 @@ def scan_due_planner_tasks() -> int:
         # Fetch all Pending tasks that have a due date and haven't had a reminder sent
         tasks = (
             db.query(PlannerTask)
+            .options(joinedload(PlannerTask.weekly_plan))
+            .join(WeeklyPlan, PlannerTask.weekly_plan_id == WeeklyPlan.id)
             .filter(
                 PlannerTask.status == "Pending",
                 PlannerTask.reminder_sent.is_(False),
@@ -60,14 +63,13 @@ def scan_due_planner_tasks() -> int:
             if due_date == today_ist and now_ist.hour < 20:
                 continue
 
-            # Overdue or today-after-20:00 — write the reminder
-            user = db.query(User).filter(User.id == task.user_id).first()
-            if not user:
+            user_id = task.weekly_plan.user_id if task.weekly_plan else None
+            if not user_id:
                 continue
 
             due_label = "today" if due_date == today_ist else "overdue"
 
-            notify_planner_reminder(db, user.id, task.title, due_label)
+            notify_planner_reminder(db, user_id, task.title, due_label)
 
             task.reminder_sent = True
             db.add(task)

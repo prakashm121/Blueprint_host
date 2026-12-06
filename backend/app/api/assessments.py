@@ -11,6 +11,7 @@ from app.api import deps
 from app.db.session import get_db
 from app.models.user import User
 from app.models.assessment import UserSkillAssessment, Skill
+from app.core.cache.context_cache import bump_mentor_context_version
 from app.core.role_skills import (
     ROLE_ASSESSMENT_SKILLS,
     get_valid_keys,
@@ -53,10 +54,6 @@ class SubjectBatchItem(BaseModel):
 class SubjectBatchRequest(BaseModel):
     role: str
     updates: list[SubjectBatchItem]
-
-
-class RoleChangeRequest(BaseModel):
-    new_role: str
 
 
 def _get_or_create_skill(db: Session, skill_key: str, category: str = None) -> Skill:
@@ -132,6 +129,7 @@ def get_subjects(
                                 self_rated_confidence=promoted_conf,
                             ))
             try:
+                bump_mentor_context_version(db, current_user.id)
                 db.commit()
                 db_rows = (
                     db.query(UserSkillAssessment, Skill)
@@ -210,5 +208,6 @@ def update_subjects(
             ))
         updated += 1
 
+    bump_mentor_context_version(db, current_user.id)
     db.commit()
     return {"success": True, "updated": updated}

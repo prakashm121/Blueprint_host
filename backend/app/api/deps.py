@@ -9,7 +9,7 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.db.session import get_db
+from app.db.session import SessionLocal, get_db
 from app.models.user import User
 
 logger = logging.getLogger("placementos.auth")
@@ -124,3 +124,30 @@ def get_current_active_user(
     if not current_user.is_active:
         raise HTTPException(status_code=400, detail="Inactive user")
     return current_user
+
+def get_current_active_user_short_session(
+    auth_header: HTTPAuthorizationCredentials | None = Security(security),
+) -> User:
+    """
+    Authenticate and load User inside a short-lived DB session that closes
+    immediately before returning, so long-lived SSE endpoints never hold a
+    pooled DB connection across the streaming lifecycle.
+    """
+    db = SessionLocal()
+    try:
+        user = get_current_user(db=db, auth_header=auth_header)
+        if not user.is_active:
+            raise HTTPException(status_code=400, detail="Inactive user")
+        _ = (
+            user.id,
+            user.email,
+            user.full_name,
+            user.target_role,
+            user.target_companies,
+            user.mentor_context_version,
+            user.is_active,
+        )
+        db.expunge(user)
+        return user
+    finally:
+        db.close()

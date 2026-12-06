@@ -1,0 +1,1722 @@
+[
+  {
+    "id": "M-001",
+    "category": "mentor_natural",
+    "message": "I know C++ and basic DSA. What should I study to break into backend engineering?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_mentor_task": "roadmap",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "M-002",
+    "category": "mentor_natural",
+    "message": "Which software engineering roles would suit someone who prefers systems work over UI?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_mentor_task": "career_advice",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "M-003",
+    "category": "mentor_natural",
+    "message": "I can build CRUD APIs, but concurrency trips me up. What am I missing right now?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_mentor_task": "skill_gap",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "M-004",
+    "category": "mentor_natural",
+    "message": "I have a technical screening next Tuesday. How should I structure my preparation?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_mentor_task": "interview_prep",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "M-005",
+    "category": "mentor_natural",
+    "message": "Am I moving at a reasonable pace toward becoming job-ready by August?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_mentor_task": "progress_check",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "M-006",
+    "category": "mentor_natural",
+    "message": "How ready am I for product-company internships given where I stand today?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_mentor_task": "progress_check",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "M-007",
+    "category": "mentor_natural",
+    "message": "Based on my current skills, where are my biggest blind spots?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_mentor_task": "skill_gap",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "M-008",
+    "category": "mentor_natural",
+    "message": "Should I keep solving LeetCode mediums or spend this week polishing a FastAPI project?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_mentor_task": "roadmap",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "M-009",
+    "category": "mentor_natural",
+    "message": "Is a backend track more realistic for my profile than ML right now?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_mentor_task": "career_advice",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "M-010",
+    "category": "mentor_natural",
+    "message": "Look at how much I covered this week\u2014am I on track?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_mentor_task": "progress_check",
+    "expected_complexity": "low"
+  },
+  {
+    "id": "M-011",
+    "category": "mentor_natural",
+    "message": "What kind of resume projects stand out most for entry-level distributed systems teams?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_mentor_task": "career_advice",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "M-012",
+    "category": "mentor_natural",
+    "message": "I keep freezing during timed rounds even when I recognize the pattern. How do I fix that?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_mentor_task": "interview_prep",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "M-013",
+    "category": "mentor_natural",
+    "message": "Help me prioritize between OS revision, SQL joins, and graph problems for the next 10 days.",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_mentor_task": "roadmap",
+    "expected_complexity": "high"
+  },
+  {
+    "id": "M-014",
+    "category": "mentor_natural",
+    "message": "Which milestone in my track makes the biggest difference for fresher hiring?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_mentor_task": "roadmap",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "M-015",
+    "category": "mentor_natural",
+    "message": "Am I spending too much time on theory instead of hands-on building?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_mentor_task": "progress_check",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "M-016",
+    "category": "mentor_natural",
+    "message": "What separates candidates who pass final rounds at backend startups from those who stall?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_mentor_task": "interview_prep",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "M-017",
+    "category": "mentor_natural",
+    "message": "Tell me honestly which subjects I'm weakest at right now.",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_mentor_task": "skill_gap",
+    "expected_complexity": "low"
+  },
+  {
+    "id": "M-018",
+    "category": "mentor_natural",
+    "message": "Should I target SDE-1 backend roles or full-stack internships with my background?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_mentor_task": "career_advice",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "M-019",
+    "category": "mentor_natural",
+    "message": "How many hours a day of coding practice makes sense alongside final-year project work?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_mentor_task": "roadmap",
+    "expected_complexity": "low"
+  },
+  {
+    "id": "M-020",
+    "category": "mentor_natural",
+    "message": "Check my readiness for behavioral and technical phone screens.",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_mentor_task": "interview_prep",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "M-021",
+    "category": "mentor_natural",
+    "message": "My fundamentals feel patchy in networking and DBMS. Which order should I patch them in?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_mentor_task": "roadmap",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "M-022",
+    "category": "mentor_natural",
+    "message": "Do recruiters still expect low-level C knowledge if I apply for Python backend jobs?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_mentor_task": "career_advice",
+    "expected_complexity": "low"
+  },
+  {
+    "id": "M-023",
+    "category": "mentor_natural",
+    "message": "Evaluate my overall preparation progress across technical and aptitude modules.",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_mentor_task": "progress_check",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "M-024",
+    "category": "mentor_natural",
+    "message": "What skills do companies test most heavily when I have zero prior internships?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_mentor_task": "interview_prep",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "M-025",
+    "category": "mentor_natural",
+    "message": "I finished arrays and strings, what deserves focus before mock assessments start?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_mentor_task": "roadmap",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "M-026",
+    "category": "mentor_natural",
+    "message": "Where am I falling behind compared to my target role expectations?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_mentor_task": "skill_gap",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "M-027",
+    "category": "mentor_natural",
+    "message": "Would contributing to small open-source repos help my shortlist rate more than extra certificates?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_mentor_task": "career_advice",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "M-028",
+    "category": "mentor_natural",
+    "message": "I only have three weeks before campus hiring drives begin\u2014give me a triage plan.",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_mentor_task": "roadmap",
+    "expected_complexity": "high"
+  },
+  {
+    "id": "M-029",
+    "category": "mentor_natural",
+    "message": "How strong is my profile right now for SRE vs Backend Developer tracks?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_mentor_task": "career_advice",
+    "expected_complexity": "high"
+  },
+  {
+    "id": "M-030",
+    "category": "mentor_natural",
+    "message": "Have I made measurable progress since my last assessment?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_mentor_task": "progress_check",
+    "expected_complexity": "low"
+  },
+  {
+    "id": "T-031",
+    "category": "teacher_natural",
+    "message": "TCP and UDP seem similar on the surface. What makes their behavior different?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_teaching_task": "compare",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "T-032",
+    "category": "teacher_natural",
+    "message": "Where would I encounter a message queue like Kafka in an actual production application?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_teaching_task": "example",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "T-033",
+    "category": "teacher_natural",
+    "message": "Check whether I have understood database normalization correctly.",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_teaching_task": "quiz",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "T-034",
+    "category": "teacher_natural",
+    "message": "Give me three coding challenges on sliding window that gradually become harder.",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_teaching_task": "practice",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "T-035",
+    "category": "teacher_natural",
+    "message": "Why does this Python snippet lose counter increments when ten threads run it concurrently?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_teaching_task": "explain",
+    "expected_complexity": "high"
+  },
+  {
+    "id": "T-036",
+    "category": "teacher_natural",
+    "message": "Show how a B-Tree index actually speeds up range queries inside PostgreSQL.",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_teaching_task": "deep_dive",
+    "expected_complexity": "high"
+  },
+  {
+    "id": "T-037",
+    "category": "teacher_natural",
+    "message": "Break down why consistent hashing minimizes key movement when a cache node dies.",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_teaching_task": "explain",
+    "expected_complexity": "high"
+  },
+  {
+    "id": "T-038",
+    "category": "teacher_natural",
+    "message": "Could you trace how a browser and server establish a TLS session step by step?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_teaching_task": "explain",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "T-039",
+    "category": "teacher_natural",
+    "message": "Walk through Dijkstra's algorithm on a graph with non-negative weights and point out where negative edges break it.",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_teaching_task": "deep_dive",
+    "expected_complexity": "high"
+  },
+  {
+    "id": "T-040",
+    "category": "teacher_natural",
+    "message": "Where do stateful and stateless architectures differ when scaling behind a load balancer?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_teaching_task": "compare",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "T-041",
+    "category": "teacher_natural",
+    "message": "I thought virtual memory slows programs down because of extra lookups\u2014how do TLBs prevent that?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_teaching_task": "explain",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "T-042",
+    "category": "teacher_natural",
+    "message": "Show a realistic example of optimistic locking failing under high contention.",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_teaching_task": "example",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "T-043",
+    "category": "teacher_natural",
+    "message": "Design a rate limiter for an API gateway handling bursty traffic across multiple servers.",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_teaching_task": "deep_dive",
+    "expected_complexity": "high"
+  },
+  {
+    "id": "T-044",
+    "category": "teacher_natural",
+    "message": "Prove that Kruskal's greedy choice always stays safe inside a minimum spanning tree.",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_teaching_task": "deep_dive",
+    "expected_complexity": "high"
+  },
+  {
+    "id": "T-045",
+    "category": "teacher_natural",
+    "message": "How come async/await handles 10,000 HTTP sockets cleanly on one thread while CPU-bound loops stall it?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_teaching_task": "explain",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "T-046",
+    "category": "teacher_natural",
+    "message": "Contrast REST pagination using OFFSET/LIMIT against cursor-based pagination on large tables.",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_teaching_task": "compare",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "T-047",
+    "category": "teacher_natural",
+    "message": "Test my understanding of Python GIL behavior with a couple of tricky scenario questions.",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_teaching_task": "quiz",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "T-048",
+    "category": "teacher_natural",
+    "message": "Trace why acquiring lock A then B in thread 1 and B then A in thread 2 deadlocks.",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_teaching_task": "explain",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "T-049",
+    "category": "teacher_natural",
+    "message": "Show me working Python code for an LRU cache with O(1) get and put.",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_teaching_task": "explain",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "T-050",
+    "category": "teacher_natural",
+    "message": "When should a backend pick Redis Streams vs Redis Pub/Sub?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_teaching_task": "compare",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "T-051",
+    "category": "teacher_natural",
+    "message": "Why does accessing freed heap memory cause intermittent crashes or security bugs?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_teaching_task": "explain",
+    "expected_complexity": "high"
+  },
+  {
+    "id": "T-052",
+    "category": "teacher_natural",
+    "message": "Clarify the distinction between authentication and authorization using OAuth2 vs JWT.",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_teaching_task": "compare",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "T-053",
+    "category": "teacher_natural",
+    "message": "How would you partition a multi-tenant SQL database that outgrew a single primary node?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_teaching_task": "deep_dive",
+    "expected_complexity": "high"
+  },
+  {
+    "id": "T-054",
+    "category": "teacher_natural",
+    "message": "Demonstrate how React's dependency array in useEffect can trigger stale closures.",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_teaching_task": "example",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "T-055",
+    "category": "teacher_natural",
+    "message": "Verify my intuition: does increasing DB connection pool size beyond CPU cores always help throughput?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_teaching_task": "explain",
+    "expected_complexity": "high"
+  },
+  {
+    "id": "T-056",
+    "category": "teacher_natural",
+    "message": "Contrast BFS and DFS memory footprint on a very wide shallow graph.",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_teaching_task": "compare",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "T-057",
+    "category": "teacher_natural",
+    "message": "Give me practice problems involving monotonic stacks for interview fluency.",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_teaching_task": "practice",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "T-058",
+    "category": "teacher_natural",
+    "message": "Why do floating-point numbers produce 0.1 + 0.2 != 0.3 in IEEE 754?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_teaching_task": "explain",
+    "expected_complexity": "low"
+  },
+  {
+    "id": "T-059",
+    "category": "teacher_natural",
+    "message": "Where does backpressure come up in SSE or streaming pipelines?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_teaching_task": "explain",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "T-060",
+    "category": "teacher_natural",
+    "message": "What happens at the OS level during a process context switch?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_teaching_task": "explain",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "T-061",
+    "category": "teacher_natural",
+    "message": "Show the difference between inner join and left join on a tiny two-table dataset.",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_teaching_task": "example",
+    "expected_complexity": "low"
+  },
+  {
+    "id": "T-062",
+    "category": "teacher_natural",
+    "message": "How do bloom filters save disk reads in storage engines like RocksDB?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_teaching_task": "deep_dive",
+    "expected_complexity": "high"
+  },
+  {
+    "id": "T-063",
+    "category": "teacher_natural",
+    "message": "Quiz me on ACID isolation levels\u2014especially phantom reads vs non-repeatable reads.",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_teaching_task": "quiz",
+    "expected_complexity": "high"
+  },
+  {
+    "id": "T-064",
+    "category": "teacher_natural",
+    "message": "Why can't HTTP/1.1 multiplex multiple responses over one TCP connection without head-of-line blocking?",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_teaching_task": "explain",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "T-065",
+    "category": "teacher_natural",
+    "message": "Illustrate a race condition in a double-checked locking singleton.",
+    "init_mode": null,
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_teaching_task": "example",
+    "expected_complexity": "high"
+  },
+  {
+    "id": "B-066",
+    "category": "bidirectional_switching",
+    "message": "How ready am I for placements right now?",
+    "init_mode": "teacher",
+    "init_topic": "Operating Systems",
+    "expected_mode": "mentor",
+    "expected_task": "progress_check",
+    "expected_topic": "Operating Systems",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "B-067",
+    "category": "bidirectional_switching",
+    "message": "Am I spending enough time on system design vs coding?",
+    "init_mode": "teacher",
+    "init_topic": "Distributed Caching",
+    "expected_mode": "mentor",
+    "expected_task": "roadmap",
+    "expected_topic": "Distributed Caching",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "B-068",
+    "category": "bidirectional_switching",
+    "message": "Which skills should I prioritize before campus interviews start?",
+    "init_mode": "teacher",
+    "init_topic": "SQL Indexing",
+    "expected_mode": "mentor",
+    "expected_task": "roadmap",
+    "expected_topic": "SQL Indexing",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "B-069",
+    "category": "bidirectional_switching",
+    "message": "I have a technical interview next week\u2014how should I prepare?",
+    "init_mode": "teacher",
+    "init_topic": "TCP vs UDP",
+    "expected_mode": "mentor",
+    "expected_task": "interview_prep",
+    "expected_topic": "TCP vs UDP",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "B-070",
+    "category": "bidirectional_switching",
+    "message": "Look at my weak areas\u2014should I skip graphs for now?",
+    "init_mode": "teacher",
+    "init_topic": "Dynamic Programming",
+    "expected_mode": "mentor",
+    "expected_task": "skill_gap",
+    "expected_topic": "Dynamic Programming",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "B-071",
+    "category": "bidirectional_switching",
+    "message": "Would backend roles value Go or Python projects more for freshers?",
+    "init_mode": "teacher",
+    "init_topic": "REST APIs",
+    "expected_mode": "mentor",
+    "expected_task": "career_advice",
+    "expected_topic": "REST APIs",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "B-072",
+    "category": "bidirectional_switching",
+    "message": "How is my overall placement preparation going on?",
+    "init_mode": "teacher",
+    "init_topic": "stateless vs stateful",
+    "expected_mode": "mentor",
+    "expected_task": "progress_check",
+    "expected_topic": "stateless vs stateful",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "B-073",
+    "category": "bidirectional_switching",
+    "message": "Okay, now explain deadlocks and how they occur.",
+    "init_mode": "mentor",
+    "init_topic": "Operating Systems",
+    "expected_mode": "teacher",
+    "expected_task": "explain",
+    "expected_topic": "deadlocks",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "B-074",
+    "category": "bidirectional_switching",
+    "message": "Got it\u2014actually show me virtual memory paging step by step.",
+    "init_mode": "mentor",
+    "init_topic": "Operating Systems",
+    "expected_mode": "teacher",
+    "expected_task": "explain",
+    "expected_topic": "virtual memory",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "B-075",
+    "category": "bidirectional_switching",
+    "message": "Can you compare TCP and UDP behavior for real-time gaming?",
+    "init_mode": "mentor",
+    "init_topic": null,
+    "expected_mode": "teacher",
+    "expected_task": "compare",
+    "expected_topic": "tcp_udp",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "B-076",
+    "category": "bidirectional_switching",
+    "message": "Quiz me on the topic we were studying earlier.",
+    "init_mode": "mentor",
+    "init_topic": "Operating Systems",
+    "expected_mode": "teacher",
+    "expected_task": "quiz",
+    "expected_topic": "Operating Systems",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "B-077",
+    "category": "bidirectional_switching",
+    "message": "Give me two practice problems to reinforce this concept.",
+    "init_mode": "mentor",
+    "init_topic": "Sliding Window",
+    "expected_mode": "teacher",
+    "expected_task": "practice",
+    "expected_topic": "Sliding Window",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "B-078",
+    "category": "bidirectional_switching",
+    "message": "Prove why Dijkstra fails when there is a negative cycle or negative edge.",
+    "init_mode": "mentor",
+    "init_topic": "Graphs",
+    "expected_mode": "teacher",
+    "expected_task": "deep_dive",
+    "expected_topic": "dijkstra",
+    "expected_complexity": "high"
+  },
+  {
+    "id": "B-079",
+    "category": "bidirectional_switching",
+    "message": "Why does this multithreaded Python loop hang indefinitely?",
+    "init_mode": "mentor",
+    "init_topic": "Concurrency",
+    "expected_mode": "teacher",
+    "expected_task": "explain",
+    "expected_topic": "concurrency",
+    "expected_complexity": "high"
+  },
+  {
+    "id": "B-080",
+    "category": "bidirectional_switching",
+    "message": "Back to the lesson\u2014can you give an example of consistent hashing?",
+    "init_mode": "mentor",
+    "init_topic": "System Design",
+    "expected_mode": "teacher",
+    "expected_task": "example",
+    "expected_topic": "consistent hashing",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "B-081",
+    "category": "bidirectional_switching",
+    "multi_turn": true,
+    "turns": [
+      {
+        "message": "Explain operating system processes",
+        "expected_mode": "teacher",
+        "expected_topic": "operating system processes"
+      },
+      {
+        "message": "How ready am I for placements?",
+        "expected_mode": "mentor",
+        "expected_topic": "operating system processes"
+      },
+      {
+        "message": "Explain deadlocks",
+        "expected_mode": "teacher",
+        "expected_topic": "deadlocks"
+      },
+      {
+        "message": "Can you explain that further?",
+        "expected_mode": "teacher",
+        "expected_topic": "deadlocks"
+      }
+    ]
+  },
+  {
+    "id": "B-082",
+    "category": "bidirectional_switching",
+    "multi_turn": true,
+    "turns": [
+      {
+        "message": "Teach me about stateless vs stateful services",
+        "expected_mode": "teacher",
+        "expected_topic": "stateless vs stateful services"
+      },
+      {
+        "message": "Am I making good progress this week?",
+        "expected_mode": "mentor",
+        "expected_topic": "stateless vs stateful services"
+      },
+      {
+        "message": "Give me an example of JWT cookies vs sessions",
+        "expected_mode": "teacher",
+        "expected_topic": "stateless vs stateful services"
+      }
+    ]
+  },
+  {
+    "id": "B-083",
+    "category": "bidirectional_switching",
+    "multi_turn": true,
+    "turns": [
+      {
+        "message": "What skills am I weak in for backend jobs?",
+        "expected_mode": "mentor",
+        "expected_topic": null
+      },
+      {
+        "message": "Okay, teach me PostgreSQL indexes from scratch",
+        "expected_mode": "teacher",
+        "expected_topic": "postgresql indexes"
+      },
+      {
+        "message": "Which milestone should I complete next?",
+        "expected_mode": "mentor",
+        "expected_topic": "postgresql indexes"
+      },
+      {
+        "message": "Quiz me on PostgreSQL indexes",
+        "expected_mode": "teacher",
+        "expected_topic": "postgresql indexes"
+      }
+    ]
+  },
+  {
+    "id": "B-084",
+    "category": "bidirectional_switching",
+    "multi_turn": true,
+    "turns": [
+      {
+        "message": "Explain binary search trees",
+        "expected_mode": "teacher",
+        "expected_topic": "binary search trees"
+      },
+      {
+        "message": "Where does my readiness stand for DSA rounds?",
+        "expected_mode": "mentor",
+        "expected_topic": "binary search trees"
+      },
+      {
+        "message": "Check whether I understood balancing properly",
+        "expected_mode": "teacher",
+        "expected_topic": "binary search trees"
+      }
+    ]
+  },
+  {
+    "id": "B-085",
+    "category": "bidirectional_switching",
+    "multi_turn": true,
+    "turns": [
+      {
+        "message": "How do I prepare for a system design screening next week?",
+        "expected_mode": "mentor",
+        "expected_topic": null
+      },
+      {
+        "message": "Design a distributed rate limiter using Redis",
+        "expected_mode": "teacher",
+        "expected_topic": "distributed rate limiter"
+      },
+      {
+        "message": "Should I focus on Redis internals or SQL optimization for placements?",
+        "expected_mode": "mentor",
+        "expected_topic": "distributed rate limiter"
+      }
+    ]
+  },
+  {
+    "id": "B-086",
+    "category": "bidirectional_switching",
+    "message": "Am I on track to finish my backend roadmap in time for interviews?",
+    "init_mode": "teacher",
+    "init_topic": "FastAPI Async",
+    "expected_mode": "mentor",
+    "expected_task": "progress_check",
+    "expected_topic": "FastAPI Async",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "B-087",
+    "category": "bidirectional_switching",
+    "message": "Compare optimistic and pessimistic concurrency control in Postgres.",
+    "init_mode": "mentor",
+    "init_topic": "Database",
+    "expected_mode": "teacher",
+    "expected_task": "compare",
+    "expected_topic": "concurrency control",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "B-088",
+    "category": "bidirectional_switching",
+    "message": "What are my biggest weak areas before final year placements?",
+    "init_mode": "teacher",
+    "init_topic": "HTTP Caching",
+    "expected_mode": "mentor",
+    "expected_task": "skill_gap",
+    "expected_topic": "HTTP Caching",
+    "expected_complexity": "low"
+  },
+  {
+    "id": "B-089",
+    "category": "bidirectional_switching",
+    "message": "Walk me through why race conditions happen in check-then-act code.",
+    "init_mode": "mentor",
+    "init_topic": "Concurrency",
+    "expected_mode": "teacher",
+    "expected_task": "explain",
+    "expected_topic": "race conditions",
+    "expected_complexity": "high"
+  },
+  {
+    "id": "B-090",
+    "category": "bidirectional_switching",
+    "message": "Is my DSA streak enough to clear tier-1 product screens?",
+    "init_mode": "teacher",
+    "init_topic": "Dynamic Programming",
+    "expected_mode": "mentor",
+    "expected_task": "progress_check",
+    "expected_topic": "Dynamic Programming",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "A-091",
+    "category": "ambiguous_followups",
+    "message": "Can you explain that further?",
+    "init_mode": "teacher",
+    "init_topic": "Operating Systems",
+    "expected_mode": "teacher",
+    "expected_topic": "Operating Systems"
+  },
+  {
+    "id": "A-092",
+    "category": "ambiguous_followups",
+    "message": "Give me a harder one.",
+    "init_mode": "teacher",
+    "init_topic": "Dynamic Programming",
+    "expected_mode": "teacher",
+    "expected_topic": "Dynamic Programming"
+  },
+  {
+    "id": "A-093",
+    "category": "ambiguous_followups",
+    "message": "Wait, why does that happen?",
+    "init_mode": "teacher",
+    "init_topic": "Deadlocks",
+    "expected_mode": "teacher",
+    "expected_topic": "Deadlocks"
+  },
+  {
+    "id": "A-094",
+    "category": "ambiguous_followups",
+    "message": "Could you simplify that step?",
+    "init_mode": "teacher",
+    "init_topic": "Consistent Hashing",
+    "expected_mode": "teacher",
+    "expected_topic": "Consistent Hashing"
+  },
+  {
+    "id": "A-095",
+    "category": "ambiguous_followups",
+    "message": "Show a quick Python snippet for what you just described.",
+    "init_mode": "teacher",
+    "init_topic": "LRU Cache",
+    "expected_mode": "teacher",
+    "expected_topic": "LRU Cache"
+  },
+  {
+    "id": "A-096",
+    "category": "ambiguous_followups",
+    "message": "What happens if we remove that lock?",
+    "init_mode": "teacher",
+    "init_topic": "Mutexes",
+    "expected_mode": "teacher",
+    "expected_topic": "Mutexes"
+  },
+  {
+    "id": "A-097",
+    "category": "ambiguous_followups",
+    "message": "Any edge case I missed there?",
+    "init_mode": "teacher",
+    "init_topic": "Binary Search",
+    "expected_mode": "teacher",
+    "expected_topic": "Binary Search"
+  },
+  {
+    "id": "A-098",
+    "category": "ambiguous_followups",
+    "message": "How about the time complexity of that part?",
+    "init_mode": "teacher",
+    "init_topic": "Merge Sort",
+    "expected_mode": "teacher",
+    "expected_topic": "Merge Sort"
+  },
+  {
+    "id": "A-099",
+    "category": "ambiguous_followups",
+    "message": "Tell me more about step 3.",
+    "init_mode": "teacher",
+    "init_topic": "TLS Handshake",
+    "expected_mode": "teacher",
+    "expected_topic": "TLS Handshake"
+  },
+  {
+    "id": "A-100",
+    "category": "ambiguous_followups",
+    "message": "Can we walk through another input?",
+    "init_mode": "teacher",
+    "init_topic": "Two Pointers",
+    "expected_mode": "teacher",
+    "expected_topic": "Two Pointers"
+  },
+  {
+    "id": "A-101",
+    "category": "ambiguous_followups",
+    "message": "And what should I focus on right after that?",
+    "init_mode": "mentor",
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_topic": null
+  },
+  {
+    "id": "A-102",
+    "category": "ambiguous_followups",
+    "message": "How realistic is that timeline if I have exams in May?",
+    "init_mode": "mentor",
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_topic": null
+  },
+  {
+    "id": "A-103",
+    "category": "ambiguous_followups",
+    "message": "Which of those two weak areas matters first?",
+    "init_mode": "mentor",
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_topic": null
+  },
+  {
+    "id": "A-104",
+    "category": "ambiguous_followups",
+    "message": "Give me a concrete 7-day breakdown for that.",
+    "init_mode": "mentor",
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_topic": null
+  },
+  {
+    "id": "A-105",
+    "category": "ambiguous_followups",
+    "message": "What if the company mostly asks backend architecture instead?",
+    "init_mode": "mentor",
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_topic": null
+  },
+  {
+    "id": "A-106",
+    "category": "ambiguous_followups",
+    "message": "Should I keep the same target role or broaden it?",
+    "init_mode": "mentor",
+    "init_topic": null,
+    "expected_mode": "mentor",
+    "expected_topic": null
+  },
+  {
+    "id": "A-107",
+    "category": "ambiguous_followups",
+    "message": "Why did that priority score drop?",
+    "init_mode": "mentor",
+    "init_topic": "Operating Systems",
+    "expected_mode": "mentor",
+    "expected_topic": "Operating Systems"
+  },
+  {
+    "id": "A-108",
+    "category": "ambiguous_followups",
+    "message": "Wait\u2014is that single server bottleneck really fixed by sharding?",
+    "init_mode": "teacher",
+    "init_topic": "Database Sharding",
+    "expected_mode": "teacher",
+    "expected_topic": "Database Sharding"
+  },
+  {
+    "id": "A-109",
+    "category": "ambiguous_followups",
+    "message": "Yes, go deeper into the trade-offs of that approach.",
+    "init_mode": "teacher",
+    "init_topic": "Rate Limiting",
+    "expected_mode": "teacher",
+    "expected_topic": "Rate Limiting"
+  },
+  {
+    "id": "A-110",
+    "category": "ambiguous_followups",
+    "message": "Makes sense, can you check my intuition on the second case?",
+    "init_mode": "teacher",
+    "init_topic": "ACID Isolation",
+    "expected_mode": "teacher",
+    "expected_topic": "ACID Isolation"
+  },
+  {
+    "id": "TT-111",
+    "category": "teaching_tasks",
+    "message": "Go into a deep dive on Raft leader election and split votes.",
+    "init_mode": "teacher",
+    "init_topic": "Computer Science",
+    "expected_mode": "teacher",
+    "expected_teaching_task": "deep_dive"
+  },
+  {
+    "id": "TT-112",
+    "category": "teaching_tasks",
+    "message": "Give me two real-world examples of event-driven microservices.",
+    "init_mode": "teacher",
+    "init_topic": "Computer Science",
+    "expected_mode": "teacher",
+    "expected_teaching_task": "example"
+  },
+  {
+    "id": "TT-113",
+    "category": "teaching_tasks",
+    "message": "Compare Redis and Memcached for session caching.",
+    "init_mode": "teacher",
+    "init_topic": "Computer Science",
+    "expected_mode": "teacher",
+    "expected_teaching_task": "compare"
+  },
+  {
+    "id": "TT-114",
+    "category": "teaching_tasks",
+    "message": "Quiz me on OS process scheduling algorithms.",
+    "init_mode": "teacher",
+    "init_topic": "Computer Science",
+    "expected_mode": "teacher",
+    "expected_teaching_task": "quiz"
+  },
+  {
+    "id": "TT-115",
+    "category": "teaching_tasks",
+    "message": "Give me five practice questions on SQL window functions.",
+    "init_mode": "teacher",
+    "init_topic": "Computer Science",
+    "expected_mode": "teacher",
+    "expected_teaching_task": "practice"
+  },
+  {
+    "id": "TT-116",
+    "category": "teaching_tasks",
+    "message": "Explain how virtual DOM diffing works in React.",
+    "init_mode": "teacher",
+    "init_topic": "Computer Science",
+    "expected_mode": "teacher",
+    "expected_teaching_task": "explain"
+  },
+  {
+    "id": "TT-117",
+    "category": "teaching_tasks",
+    "message": "What makes WebSockets different from Server-Sent Events?",
+    "init_mode": "teacher",
+    "init_topic": "Computer Science",
+    "expected_mode": "teacher",
+    "expected_teaching_task": "compare"
+  },
+  {
+    "id": "TT-118",
+    "category": "teaching_tasks",
+    "message": "Where would I use an adjacency list instead of an adjacency matrix?",
+    "init_mode": "teacher",
+    "init_topic": "Computer Science",
+    "expected_mode": "teacher",
+    "expected_teaching_task": "example"
+  },
+  {
+    "id": "TT-119",
+    "category": "teaching_tasks",
+    "message": "Test whether I actually understand topological sort.",
+    "init_mode": "teacher",
+    "init_topic": "Computer Science",
+    "expected_mode": "teacher",
+    "expected_teaching_task": "quiz"
+  },
+  {
+    "id": "TT-120",
+    "category": "teaching_tasks",
+    "message": "Throw a couple of tricky sliding window exercises at me.",
+    "init_mode": "teacher",
+    "init_topic": "Computer Science",
+    "expected_mode": "teacher",
+    "expected_teaching_task": "practice"
+  },
+  {
+    "id": "TT-121",
+    "category": "teaching_tasks",
+    "message": "Examine B+ tree node splits in full internal detail.",
+    "init_mode": "teacher",
+    "init_topic": "Computer Science",
+    "expected_mode": "teacher",
+    "expected_teaching_task": "deep_dive"
+  },
+  {
+    "id": "TT-122",
+    "category": "teaching_tasks",
+    "message": "Explain idempotency keys in payment APIs.",
+    "init_mode": "teacher",
+    "init_topic": "Computer Science",
+    "expected_mode": "teacher",
+    "expected_teaching_task": "explain"
+  },
+  {
+    "id": "TT-123",
+    "category": "teaching_tasks",
+    "message": "Contrast horizontal scaling vs vertical scaling with concrete trade-offs.",
+    "init_mode": "teacher",
+    "init_topic": "Computer Science",
+    "expected_mode": "teacher",
+    "expected_teaching_task": "compare"
+  },
+  {
+    "id": "TT-124",
+    "category": "teaching_tasks",
+    "message": "Show a tiny example of a Python closure bug.",
+    "init_mode": "teacher",
+    "init_topic": "Computer Science",
+    "expected_mode": "teacher",
+    "expected_teaching_task": "example"
+  },
+  {
+    "id": "TT-125",
+    "category": "teaching_tasks",
+    "message": "Ask me three rapid-fire questions on HTTP status codes.",
+    "init_mode": "teacher",
+    "init_topic": "Computer Science",
+    "expected_mode": "teacher",
+    "expected_teaching_task": "quiz"
+  },
+  {
+    "id": "TT-126",
+    "category": "teaching_tasks",
+    "message": "Give me progressively harder recursion problems.",
+    "init_mode": "teacher",
+    "init_topic": "Computer Science",
+    "expected_mode": "teacher",
+    "expected_teaching_task": "practice"
+  },
+  {
+    "id": "TT-127",
+    "category": "teaching_tasks",
+    "message": "Break down the mechanics of copy-on-write during fork() deeply.",
+    "init_mode": "teacher",
+    "init_topic": "Computer Science",
+    "expected_mode": "teacher",
+    "expected_teaching_task": "deep_dive"
+  },
+  {
+    "id": "TT-128",
+    "category": "teaching_tasks",
+    "message": "Explain what a reverse proxy does.",
+    "init_mode": "teacher",
+    "init_topic": "Computer Science",
+    "expected_mode": "teacher",
+    "expected_teaching_task": "explain"
+  },
+  {
+    "id": "TT-129",
+    "category": "teaching_tasks",
+    "message": "How do mutexes and semaphores differ under contention?",
+    "init_mode": "teacher",
+    "init_topic": "Computer Science",
+    "expected_mode": "teacher",
+    "expected_teaching_task": "compare"
+  },
+  {
+    "id": "TT-130",
+    "category": "teaching_tasks",
+    "message": "Walk through a concrete failure scenario caused by clock skew.",
+    "init_mode": "teacher",
+    "init_topic": "Computer Science",
+    "expected_mode": "teacher",
+    "expected_teaching_task": "example"
+  },
+  {
+    "id": "C-131",
+    "category": "complexity_cases",
+    "message": "What is a pointer?",
+    "init_mode": "teacher",
+    "init_topic": "Core CS",
+    "expected_mode": "teacher",
+    "expected_complexity": "low"
+  },
+  {
+    "id": "C-132",
+    "category": "complexity_cases",
+    "message": "Define idempotency in HTTP.",
+    "init_mode": "teacher",
+    "init_topic": "Core CS",
+    "expected_mode": "teacher",
+    "expected_complexity": "low"
+  },
+  {
+    "id": "C-133",
+    "category": "complexity_cases",
+    "message": "What does DNS stand for and what does it do?",
+    "init_mode": "teacher",
+    "init_topic": "Core CS",
+    "expected_mode": "teacher",
+    "expected_complexity": "low"
+  },
+  {
+    "id": "C-134",
+    "category": "complexity_cases",
+    "message": "What is a foreign key in SQL?",
+    "init_mode": "teacher",
+    "init_topic": "Core CS",
+    "expected_mode": "teacher",
+    "expected_complexity": "low"
+  },
+  {
+    "id": "C-135",
+    "category": "complexity_cases",
+    "message": "What does HTTP 404 mean?",
+    "init_mode": "teacher",
+    "init_topic": "Core CS",
+    "expected_mode": "teacher",
+    "expected_complexity": "low"
+  },
+  {
+    "id": "C-136",
+    "category": "complexity_cases",
+    "message": "What is a Python list comprehension?",
+    "init_mode": "teacher",
+    "init_topic": "Core CS",
+    "expected_mode": "teacher",
+    "expected_complexity": "low"
+  },
+  {
+    "id": "C-137",
+    "category": "complexity_cases",
+    "message": "State the difference between stack and queue in simple terms.",
+    "init_mode": "teacher",
+    "init_topic": "Core CS",
+    "expected_mode": "teacher",
+    "expected_complexity": "low"
+  },
+  {
+    "id": "C-138",
+    "category": "complexity_cases",
+    "message": "What is JSON?",
+    "init_mode": "teacher",
+    "init_topic": "Core CS",
+    "expected_mode": "teacher",
+    "expected_complexity": "low"
+  },
+  {
+    "id": "C-139",
+    "category": "complexity_cases",
+    "message": "What does ACID stand for in databases?",
+    "init_mode": "teacher",
+    "init_topic": "Core CS",
+    "expected_mode": "teacher",
+    "expected_complexity": "low"
+  },
+  {
+    "id": "C-140",
+    "category": "complexity_cases",
+    "message": "What is a git commit?",
+    "init_mode": "teacher",
+    "init_topic": "Core CS",
+    "expected_mode": "teacher",
+    "expected_complexity": "low"
+  },
+  {
+    "id": "C-141",
+    "category": "complexity_cases",
+    "message": "Why do TCP and UDP behave differently for video streaming?",
+    "init_mode": "teacher",
+    "init_topic": "Core CS",
+    "expected_mode": "teacher",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "C-142",
+    "category": "complexity_cases",
+    "message": "How does JWT authentication validate requests without hitting a session store?",
+    "init_mode": "teacher",
+    "init_topic": "Core CS",
+    "expected_mode": "teacher",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "C-143",
+    "category": "complexity_cases",
+    "message": "Explain how hash table collisions are handled with chaining vs open addressing.",
+    "init_mode": "teacher",
+    "init_topic": "Core CS",
+    "expected_mode": "teacher",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "C-144",
+    "category": "complexity_cases",
+    "message": "Why does this Python loop mutate a shared list unexpectedly across function calls?",
+    "init_mode": "teacher",
+    "init_topic": "Core CS",
+    "expected_mode": "teacher",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "C-145",
+    "category": "complexity_cases",
+    "message": "Compare SQL INNER JOIN and LEFT JOIN with performance considerations.",
+    "init_mode": "teacher",
+    "init_topic": "Core CS",
+    "expected_mode": "teacher",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "C-146",
+    "category": "complexity_cases",
+    "message": "How does Docker isolate containers using namespaces and cgroups?",
+    "init_mode": "teacher",
+    "init_topic": "Core CS",
+    "expected_mode": "teacher",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "C-147",
+    "category": "complexity_cases",
+    "message": "Why does an N+1 query problem happen in SQLAlchemy ORMs and how do you fix it?",
+    "init_mode": "teacher",
+    "init_topic": "Core CS",
+    "expected_mode": "teacher",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "C-148",
+    "category": "complexity_cases",
+    "message": "Explain why quicksort degrades to O(n^2) on already sorted inputs with naive pivots.",
+    "init_mode": "teacher",
+    "init_topic": "Core CS",
+    "expected_mode": "teacher",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "C-149",
+    "category": "complexity_cases",
+    "message": "How does a token bucket rate limiter differ from a fixed window counter?",
+    "init_mode": "teacher",
+    "init_topic": "Core CS",
+    "expected_mode": "teacher",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "C-150",
+    "category": "complexity_cases",
+    "message": "Why do database indexes speed up reads but slightly slow down writes?",
+    "init_mode": "teacher",
+    "init_topic": "Core CS",
+    "expected_mode": "teacher",
+    "expected_complexity": "medium"
+  },
+  {
+    "id": "C-151",
+    "category": "complexity_cases",
+    "message": "Why does this pointer manipulation cause a segmentation fault only under concurrent threads?",
+    "init_mode": "teacher",
+    "init_topic": "Core CS",
+    "expected_mode": "teacher",
+    "expected_complexity": "high"
+  },
+  {
+    "id": "C-152",
+    "category": "complexity_cases",
+    "message": "Prove that Kruskal's greedy algorithm always produces a minimum spanning tree.",
+    "init_mode": "teacher",
+    "init_topic": "Core CS",
+    "expected_mode": "teacher",
+    "expected_complexity": "high"
+  },
+  {
+    "id": "C-153",
+    "category": "complexity_cases",
+    "message": "Design a multi-region distributed database supporting tunable consistency and failover.",
+    "init_mode": "teacher",
+    "init_topic": "Core CS",
+    "expected_mode": "teacher",
+    "expected_complexity": "high"
+  },
+  {
+    "id": "C-154",
+    "category": "complexity_cases",
+    "message": "Why does my multithreaded Python/C++ program sometimes produce inconsistent results without throwing errors?",
+    "init_mode": "teacher",
+    "init_topic": "Core CS",
+    "expected_mode": "teacher",
+    "expected_complexity": "high"
+  },
+  {
+    "id": "C-155",
+    "category": "complexity_cases",
+    "message": "Analyze the formal correctness and linearizability risks of lease-based distributed locks across network partitions.",
+    "init_mode": "teacher",
+    "init_topic": "Core CS",
+    "expected_mode": "teacher",
+    "expected_complexity": "high"
+  },
+  {
+    "id": "C-156",
+    "category": "complexity_cases",
+    "message": "Prove why an exchange argument shows earliest-deadline-first scheduling minimizes maximum lateness.",
+    "init_mode": "teacher",
+    "init_topic": "Core CS",
+    "expected_mode": "teacher",
+    "expected_complexity": "high"
+  },
+  {
+    "id": "C-157",
+    "category": "complexity_cases",
+    "message": "Design a distributed real-time leaderboard handling 200k writes/sec with low-latency percentile queries.",
+    "init_mode": "teacher",
+    "init_topic": "Core CS",
+    "expected_mode": "teacher",
+    "expected_complexity": "high"
+  },
+  {
+    "id": "C-158",
+    "category": "complexity_cases",
+    "message": "Debug why double-checked locking can expose a partially constructed object under weak memory ordering.",
+    "init_mode": "teacher",
+    "init_topic": "Core CS",
+    "expected_mode": "teacher",
+    "expected_complexity": "high"
+  },
+  {
+    "id": "C-159",
+    "category": "complexity_cases",
+    "message": "How would you architect zero-downtime schema migrations plus dual-writes across sharded PostgreSQL clusters?",
+    "init_mode": "teacher",
+    "init_topic": "Core CS",
+    "expected_mode": "teacher",
+    "expected_complexity": "high"
+  },
+  {
+    "id": "C-160",
+    "category": "complexity_cases",
+    "message": "Prove the amortized O(alpha(n)) bound intuition for Union-Find with path compression and union by rank.",
+    "init_mode": "teacher",
+    "init_topic": "Core CS",
+    "expected_mode": "teacher",
+    "expected_complexity": "high"
+  },
+  {
+    "id": "G-161",
+    "category": "greetings_smalltalk",
+    "message": "Hi",
+    "init_mode": "teacher",
+    "init_topic": "Operating Systems",
+    "expected_mode": "teacher",
+    "expected_smalltalk": true,
+    "expected_complexity": "low"
+  },
+  {
+    "id": "G-162",
+    "category": "greetings_smalltalk",
+    "message": "Hello!",
+    "init_mode": "teacher",
+    "init_topic": "Operating Systems",
+    "expected_mode": "teacher",
+    "expected_smalltalk": true,
+    "expected_complexity": "low"
+  },
+  {
+    "id": "G-163",
+    "category": "greetings_smalltalk",
+    "message": "How are you?",
+    "init_mode": "teacher",
+    "init_topic": "Operating Systems",
+    "expected_mode": "teacher",
+    "expected_smalltalk": true,
+    "expected_complexity": "low"
+  },
+  {
+    "id": "G-164",
+    "category": "greetings_smalltalk",
+    "message": "Are you ok?",
+    "init_mode": "teacher",
+    "init_topic": "Operating Systems",
+    "expected_mode": "teacher",
+    "expected_smalltalk": true,
+    "expected_complexity": "low"
+  },
+  {
+    "id": "G-165",
+    "category": "greetings_smalltalk",
+    "message": "Hey bro, are you alright?",
+    "init_mode": "teacher",
+    "init_topic": "Operating Systems",
+    "expected_mode": "teacher",
+    "expected_smalltalk": true,
+    "expected_complexity": "low"
+  },
+  {
+    "id": "G-166",
+    "category": "greetings_smalltalk",
+    "message": "Thanks, got it",
+    "init_mode": "teacher",
+    "init_topic": "Operating Systems",
+    "expected_mode": "teacher",
+    "expected_smalltalk": true,
+    "expected_complexity": "low"
+  },
+  {
+    "id": "G-167",
+    "category": "greetings_smalltalk",
+    "message": "Ok makes sense",
+    "init_mode": "teacher",
+    "init_topic": "Operating Systems",
+    "expected_mode": "teacher",
+    "expected_smalltalk": true,
+    "expected_complexity": "low"
+  },
+  {
+    "id": "G-168",
+    "category": "greetings_smalltalk",
+    "message": "Bye",
+    "init_mode": "teacher",
+    "init_topic": "Operating Systems",
+    "expected_mode": "teacher",
+    "expected_smalltalk": true,
+    "expected_complexity": "low"
+  },
+  {
+    "id": "G-169",
+    "category": "greetings_smalltalk",
+    "message": "Good morning",
+    "init_mode": "teacher",
+    "init_topic": "Operating Systems",
+    "expected_mode": "teacher",
+    "expected_smalltalk": true,
+    "expected_complexity": "low"
+  },
+  {
+    "id": "G-170",
+    "category": "greetings_smalltalk",
+    "message": "How are things?",
+    "init_mode": "teacher",
+    "init_topic": "Operating Systems",
+    "expected_mode": "teacher",
+    "expected_smalltalk": true,
+    "expected_complexity": "low"
+  }
+]

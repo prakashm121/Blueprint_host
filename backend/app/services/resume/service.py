@@ -4,12 +4,13 @@ from app.models.resume import ResumeAnalysis
 from app.prompts.resume.analyzer import PROMPT_VERSION
 from app.services.resume.schemas import SCORING_VERSION
 import traceback
-from app.api.deps import get_db
+from app.db.session import SessionLocal
 import logging
-from app.services.resume.extractor import extract_text_from_pdf, file_hash
+from app.services.resume.extractor import extract_text_from_pdf
 from app.services.resume.analyzer import analyze_text_resume
 from app.services.resume.schemas import ResumeFeedback
 from app.ai.errors import AIError
+from app.core.cache.context_cache import bump_mentor_context_version
 
 logger = logging.getLogger("placementos.resume.service")
 
@@ -21,16 +22,10 @@ async def process_resume_upload(
     target_role: str,
     companies: list[str]
 ) -> tuple[ResumeFeedback, str, str]:
-    """
-    Synchronous orchestrator (will be moved to Celery later).
-    Validates PDF, extracts text, calls analyzer, and returns feedback.
-    """
+    """Validates PDF, extracts text, calls analyzer, and returns feedback."""
     if len(file_bytes) > MAX_PDF_BYTES:
         raise ValueError("PDF exceeds 5MB limit.")
-        
-    f_hash = file_hash(file_bytes)
-    # Deduplication would go here: check DB for f_hash
-    
+
     raw_text = extract_text_from_pdf(file_bytes)
     
     if len(raw_text) < MIN_TEXT_CHARS:
@@ -44,17 +39,13 @@ async def process_resume_upload(
         raise
 
 
-
-
-
 def process_resume_task(
     analysis_id: str,
     file_bytes: bytes,
     target_role: str,
     companies: List[str],
 ):
-    db_gen = get_db()
-    db = next(db_gen)
+    db = SessionLocal()
     try:
         analysis = db.query(ResumeAnalysis).filter(ResumeAnalysis.id == analysis_id).first()
         if not analysis:
@@ -88,6 +79,7 @@ def process_resume_task(
             analysis.model = existing.model
             analysis.prompt_version = existing.prompt_version
             analysis.scoring_version = existing.scoring_version
+            bump_mentor_context_version(db, analysis.user_id)
             db.commit()
             return
 
@@ -106,6 +98,7 @@ def process_resume_task(
         analysis.model = model_used
         analysis.prompt_version = PROMPT_VERSION
         analysis.scoring_version = SCORING_VERSION
+        bump_mentor_context_version(db, analysis.user_id)
         db.commit()
 
     except Exception as e:

@@ -1,7 +1,6 @@
-﻿import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useQuery, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '../../lib/supabase';
 import { api } from '../../api';
 import filterData from '../../data/filters.json';
 import FilterSheet, { FilterBar, FilterSelect } from '../../components/FilterSheet';
@@ -84,12 +83,10 @@ function ProblemCard({ problem, onOpen, companyFilter, savedIds }) {
   // 2. Safely parse topics (Fixing the hidden bug)
   const rawTopics = Array.isArray(problem.topic_tags)
     ? problem.topic_tags
-    : (typeof problem.topic_tags === 'string' ? problem.topic_tags.split(',').map(t => t.replace(/['\[\]]/g, '').trim()) : []);
+    : (typeof problem.topic_tags === 'string' ? problem.topic_tags.split(',').map(t => t.replace(/['[\]]/g, '').trim()) : []);
   
   const topics = rawTopics.slice(0, 2);
   const acceptance = problem.acRate ? `${parseFloat(problem.acRate).toFixed(1)}%` : '—';
-  // Use first topic as the AI teach target
-  const firstTopic = rawTopics[0] || problem.title || '';
 
   return (
     <div
@@ -173,7 +170,11 @@ export default function DSAEngine() {
 
   const updateParam = (key, val) => {
     const newParams = new URLSearchParams(searchParams);
-    val ? newParams.set(key, val) : newParams.delete(key);
+    if (val) {
+      newParams.set(key, val);
+    } else {
+      newParams.delete(key);
+    }
     setSearchParams(newParams);
   };
 

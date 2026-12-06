@@ -98,7 +98,7 @@ function GenerateRoadmapPanel({ onGenerated }) {
 }
 
 // ── Zigzag milestone card (left / right alternating) ──────────────────────────
-function MilestoneCard({ milestone, index, onStatusChange, isPending, justChanged }) {
+function MilestoneCard({ milestone, onStatusChange, isPending, justChanged }) {
   // Each milestone fades up once as it scrolls into view (on the card itself, so odd/even zigzag still works).
   const [revealRef, revealed] = useInView({ threshold: 0.2 });
   const meta = CATEGORY_META[milestone.category] || CATEGORY_META['DSA'];

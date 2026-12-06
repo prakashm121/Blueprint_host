@@ -1,4 +1,4 @@
-﻿from datetime import date, timedelta, datetime, timezone
+from datetime import date, timedelta, datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import case
 from sqlalchemy.orm import Session
@@ -7,6 +7,7 @@ from typing import Optional, List
 
 from app.api import deps
 from app.core.cache import get_cache, set_cache, delete_cache
+from app.core.cache.context_cache import bump_mentor_context_version
 from app.core.config import settings
 from app.core.rate_limit import enforce_daily
 from app.db.session import get_db
@@ -136,6 +137,7 @@ async def get_daily_plan(
         enforce_daily(
             "planner_daily", current_user.id, settings.PLANNER_DAILY_AI_PER_DAY,
             "Daily plan generation limit reached. Try again tomorrow.",
+            strict=True,
         )
         schedule = await generate_daily_breakdown_async(task_titles, body.available_minutes)
         if schedule:
@@ -209,21 +211,25 @@ def get_active_plan(
 # POST /plans
 # ---------------------------------------------------------------------------
 
+_VALID_PRIORITIES = {"Critical", "High", "Medium", "Low"}
+
+
 def _weekly_task_fields(task) -> dict:
     """
-    Normalise one weekly task for insertion. The AI path returns WeeklyTask models
-    (title, category, estimated_hours); the fallback list uses plain dicts with
-    priority and estimated_minutes. Accept both.
+    Normalise one weekly task for insertion. Supports WeeklyTask models
+    (title, category, priority, estimated_minutes) and dict fallbacks.
     """
     data = task.model_dump() if hasattr(task, "model_dump") else dict(task)
     minutes = data.get("estimated_minutes")
     if not minutes and data.get("estimated_hours"):
         minutes = int(data["estimated_hours"]) * 60
     minutes = max(15, min(int(minutes or 30), 180))  # keep a single task to a sensible size
+    raw_priority = str(data.get("priority") or "Medium").strip().title()
+    priority = raw_priority if raw_priority in _VALID_PRIORITIES else "Medium"
     return {
         "title": (data.get("title") or "Task")[:200],
         "category": data.get("category") or "General",
-        "priority": data.get("priority") or "Medium",
+        "priority": priority,
         "estimated_minutes": minutes,
     }
 
@@ -237,6 +243,7 @@ async def create_plan(
     enforce_daily(
         "planner_weekly", current_user.id, settings.PLANNER_WEEKLY_AI_PER_DAY,
         "Weekly plan generation limit reached. Try again tomorrow.",
+        strict=True,
     )
 
     existing = (
@@ -267,6 +274,7 @@ async def create_plan(
     # Tasks beyond the cap are dropped cleanly â€” student isn't doing them.
     # Eliminates: dead 'Carried Over' rows, new_count hitting 0, frozen AI output.
     carry_over_count = 0
+    carry_over_titles: list[str] = []
     if existing:
         pending_tasks = (
             db.query(PlannerTask)
@@ -299,9 +307,10 @@ async def create_plan(
             pt.display_order  = i
 
         for pt in tasks_to_drop:
-            # Student isn't completing these â€” drop cleanly
+            # Student isn't completing these — drop cleanly
             db.delete(pt)
 
+        carry_over_titles = [pt.title for pt in tasks_to_move]
         carry_over_count = len(tasks_to_move)
         existing.status = "archived"
         db.add(existing)
@@ -312,7 +321,7 @@ async def create_plan(
     ai_tasks = []
     if new_count > 0:
         ctx = build_weekly_plan_context(db, current_user)
-        ai_tasks = await generate_weekly_tasks_async(ctx, [], new_count)
+        ai_tasks = await generate_weekly_tasks_async(ctx, carry_over_titles, new_count)
 
     if not ai_tasks and new_count > 0:
         fallback_tasks = [
@@ -344,6 +353,7 @@ async def create_plan(
             due_date=task_due,
             display_order=carry_over_count + i,
         ))
+    bump_mentor_context_version(db, current_user.id)
     db.commit()
     db.refresh(plan)
     _invalidate_planner_cache(current_user.id)
@@ -383,6 +393,7 @@ def add_task(
         display_order=(max_order[0] + 1) if max_order else 0,
     )
     db.add(task)
+    bump_mentor_context_version(db, current_user.id)
     db.commit()
     db.refresh(task)
     return task
@@ -429,10 +440,10 @@ def update_task(
             if assessment:
                 assessment.self_rated_confidence = min(95, assessment.self_rated_confidence + 2)
 
+    bump_mentor_context_version(db, current_user.id)
     db.commit()
     db.refresh(task)
     _invalidate_planner_cache(current_user.id)
-    delete_cache(f"mentor:context:{current_user.id}")
     return task
 
 
@@ -459,6 +470,7 @@ def delete_task(
 
     # Task count and completion percentage are dynamically calculated on serialization
     # so we don't need to manually update non-existent columns on the WeeklyPlan model.
+    bump_mentor_context_version(db, current_user.id)
     db.commit()
     _invalidate_planner_cache(current_user.id)
     return {"ok": True}

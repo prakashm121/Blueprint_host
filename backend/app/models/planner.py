@@ -3,7 +3,7 @@ planner.py — Models for the weekly learning plan and individual tasks.
 """
 from sqlalchemy import (
     Column, Integer, String, SmallInteger, Text, Boolean,
-    Numeric, Date, DateTime, ForeignKey, Index
+    Date, DateTime, ForeignKey, Index
 )
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func

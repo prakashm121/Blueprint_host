@@ -109,19 +109,5 @@ class ResumeFeedback(BaseModel):
         """Call this once after construction to populate ats_score."""
         self.ats_score = calculate_ats_score(self.sections, self.ats_factors)
         return self
-
-
-class ResumeAnalysisJob(BaseModel):
-    id: str
-    user_id: str
-    file_hash: str
-    file_name: str
-    raw_text: str
-    status: str  # 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED'
-    feedback: Optional[ResumeFeedback] = None
-    model: Optional[str] = None
-    prompt_version: Optional[str] = None
-    scoring_version: Optional[str] = None
-    error_code: Optional[str] = None
     created_at: datetime
     updated_at: datetime

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../api';
-import { ChevronRight, Sparkles, Target, GraduationCap, Check, Map, User } from 'lucide-react';
+import { ChevronRight, Sparkles, Target, Check, Map, User } from 'lucide-react';
 
 const STEPS = ['profile', 'goals', 'role_skills', 'roadmap'];
 

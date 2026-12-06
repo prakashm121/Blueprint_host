@@ -1,7 +1,6 @@
-﻿import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { useInfiniteQuery, useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
-import { supabase } from '../../lib/supabase';
 import { api } from '../../api';
 import qaData from '../../data/qa_filters.json';
 import FilterSheet, { FilterBar, FilterSelect } from '../../components/FilterSheet';
@@ -187,7 +186,7 @@ export default function InterviewQAEngine() {
       });
       return { deleted: false, id: res.data.id };
     },
-    onMutate: async ({ isBookmarked, currentVaultId }) => {
+    onMutate: async ({ isBookmarked }) => {
       const prevBookmarked = bookmarked;
       const prevVaultId = bookmarkVaultId;
       if (isBookmarked) {
@@ -212,11 +211,10 @@ export default function InterviewQAEngine() {
     }
   });
 
-  const bookmarking = saveMutation.isPending;
   const markingReviewed = saveMutation.isPending;
 
   const handleBookmark = () => {
-    if (!selectedQuestion) return; // Removed bookmarking check to allow rapid toggle
+    if (!selectedQuestion) return;
     saveMutation.mutate({ q: selectedQuestion, itemType: 'BOOKMARK', currentVaultId: bookmarkVaultId, isBookmarked: bookmarked });
   };
 

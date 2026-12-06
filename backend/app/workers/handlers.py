@@ -69,9 +69,19 @@ def handle_planner_task_completed(payload: dict) -> None:
             return
         task.status = "completed"
         task.completed_at = datetime.now(timezone.utc)
+        if task.weekly_plan:
+            from app.core.cache.context_cache import bump_mentor_context_version
+            bump_mentor_context_version(db, task.weekly_plan.user_id)
         db.commit()
     finally:
         db.close()
+
+
+def handle_mentor_context_invalidate(payload: dict) -> None:
+    from app.core.cache.context_cache import sync_context_version_monotonic
+    user_id = int(payload["user_id"])
+    version = int(payload["version"])
+    sync_context_version_monotonic(user_id, version, strict=True)
 
 
 HANDLERS: dict[str, callable] = {
@@ -80,4 +90,5 @@ HANDLERS: dict[str, callable] = {
     ET.NOTIFICATION_PLANNER_REMINDER: handle_notification_planner_reminder,
     ET.NOTIFICATION_RESUME_READY: handle_notification_resume_ready,
     ET.PLANNER_TASK_COMPLETED: handle_planner_task_completed,
+    ET.MENTOR_CONTEXT_INVALIDATE: handle_mentor_context_invalidate,
 }

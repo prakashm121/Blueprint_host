@@ -1,4 +1,4 @@
-﻿"""
+"""
 onboarding.py â€” Four-step onboarding flow.
 Step 4 now generates the role roadmap inline (synchronous AI call) instead
 of firing a background task. This eliminates the polling loop and the
@@ -22,6 +22,7 @@ from app.core.rate_limit import enforce_daily
 from app.services.notification_service import notify_welcome
 from app.services.roadmap.service import generate_role_roadmap_async
 from app.core.role_skills import ROLE_ASSESSMENT_SKILLS, get_key_to_label, get_category_for_key, get_valid_keys
+from app.core.cache.context_cache import bump_mentor_context_version
 
 router = APIRouter()
 
@@ -94,18 +95,6 @@ _FALLBACK_MILESTONES = [
     {"title": "Research Target Companies", "description": "Study interview processes, past questions, and company tech stacks for your shortlist.", "category": "Company Preparation", "priority_order": 10},
     {"title": "Take 5 Mock Interviews", "description": "Schedule mock interviews on Pramp or Interviewing.io. Focus on communication and time management.", "category": "Mock Interview", "priority_order": 11},
 ]
-
-
-
-class AssessmentItem(BaseModel):
-    skill_key: str
-    skill_type: str
-    category: str = "Core Subjects"
-    self_rated_confidence: int = Field(ge=0, le=100)
-
-
-class AssessmentRequest(BaseModel):
-    responses: list[AssessmentItem]
 
 
 class RoleSkillItem(BaseModel):
@@ -225,6 +214,7 @@ def submit_role_skills(
         )
 
     current_user.onboarding_step = "generate_roadmap"
+    bump_mentor_context_version(db, current_user.id)
     db.commit()
     return StepResponse(onboarding_step="generate_roadmap")
 
@@ -241,6 +231,7 @@ def submit_goals(
         current_user.preparation_status = body.preparation_status
     # New step order: goals (pick role) -> role_skills (assessment) -> generate_roadmap
     current_user.onboarding_step = "role_skills"
+    bump_mentor_context_version(db, current_user.id)
     db.commit()
     return StepResponse(onboarding_step="role_skills")
 
@@ -252,6 +243,7 @@ def skip_roadmap(
     current_user: User = Depends(deps.get_current_active_user),
 ):
     current_user.onboarding_step = "completed"
+    bump_mentor_context_version(db, current_user.id)
     db.commit()
     return StepResponse(onboarding_step="completed")
 
@@ -268,17 +260,11 @@ async def generate_roadmap(
     enforce_daily(
         "roadmap_generation", current_user.id, settings.ROADMAP_GENERATIONS_PER_DAY,
         "Roadmap generation limit reached for today. Try again tomorrow.",
+        strict=True,
     )
 
     target_role = current_user.target_role or "Software Engineer"
-    target_companies: list[str] = []
-    if current_user.target_companies:
-        try:
-            target_companies = json.loads(current_user.target_companies)
-        except Exception:
-            target_companies = []
 
-    # Collect weak areas (confidence < 50) â€” filter by role for accuracy
     key_to_label = get_key_to_label(target_role)
     from app.models.assessment import Skill
     weak_skills = (
@@ -375,6 +361,7 @@ async def generate_roadmap(
                     self_rated_confidence=seeded_confidence,
                 ))
     notify_welcome(db, current_user)
+    bump_mentor_context_version(db, current_user.id)
 
     db.commit()
     db.refresh(roadmap)

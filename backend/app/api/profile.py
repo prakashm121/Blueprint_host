@@ -18,6 +18,7 @@ from app.db.session import get_db
 from app.models.user import User
 from app.models.profile import Profile as ProfileModel
 from app.core.cache import delete_cache
+from app.core.cache.context_cache import bump_mentor_context_version
 
 router = APIRouter()
 
@@ -89,6 +90,7 @@ def get_profile(
         # Auto-create empty profile so frontend always gets a shape
         profile = ProfileModel(user_id=current_user.id)
         db.add(profile)
+        bump_mentor_context_version(db, current_user.id)
         db.commit()
         db.refresh(profile)
     return _profile_response(profile, current_user)
@@ -141,11 +143,11 @@ def update_profile(
         current_user.onboarding_step = "assessment"
 
     profile.version = (profile.version or 1) + 1
+    bump_mentor_context_version(db, current_user.id)
     db.commit()
     db.refresh(profile)
 
     # Invalidate all user-specific caches that depend on profile data
     delete_cache(f"dashboard:{current_user.id}")
-    delete_cache(f"mentor:context:{current_user.id}")
 
     return _profile_response(profile, current_user)

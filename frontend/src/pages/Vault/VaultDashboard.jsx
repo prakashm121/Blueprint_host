@@ -1,10 +1,9 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   useInfiniteQuery,
   useMutation,
   useQueryClient
 } from '@tanstack/react-query';
-import { supabase } from '../../lib/supabase';
 import { api } from '../../api';
 import { usePresence } from '../../lib/motion';
 

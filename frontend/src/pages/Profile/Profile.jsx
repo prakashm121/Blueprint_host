@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { api } from '../../api';
 import qaData from '../../data/qa_filters.json';
 import dsaData from '../../data/filters.json';
 import {
   ArrowLeft, Save, User, GraduationCap, Briefcase,
-  X, Plus, Code2, Link as LinkIcon, Phone
+  X, Plus, Code2, Link as LinkIcon
 } from 'lucide-react';
 
 const SECTIONS = [
@@ -16,7 +16,6 @@ const SECTIONS = [
 ];
 
 export default function Profile() {
-  const navigate = useNavigate();
   const [activeSection, setActiveSection] = useState('personal');
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);

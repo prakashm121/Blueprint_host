@@ -7,11 +7,9 @@ import unicodedata
 from dataclasses import dataclass
 from typing import Optional, AsyncGenerator
 
-from google import genai
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.core.config import settings
 from app.ai.gateway import ai_gateway
 
 logger = logging.getLogger("blueprint.quiz_generator")
@@ -485,7 +483,6 @@ QUIZ_TAXONOMY = {
     ]
 }
 
-VALID_SECTIONS = set(QUIZ_TAXONOMY.keys())
 VALID_DIFFICULTIES = {"Easy", "Medium", "Hard"}
 VALID_CORRECT = {"A", "B", "C", "D"}
 
@@ -541,8 +538,6 @@ def _normalise_text(text: str) -> str:
     return " ".join(text.split())
 
 def build_generation_prompt(section: str, topic: str, difficulty: str, count: int, existing_questions: list[str], role: str | None = None, category: str | None = None, skill: str | None = None) -> str:
-    allowed_topics = QUIZ_TAXONOMY.get(section, [])
-    
     career_context = ""
     if role or category or skill:
         career_context = f"\nCAREER CONTEXT:\n  Role: {role or 'Not specified'}\n  Category: {category or 'Not specified'}\n  Skill: {skill or 'Not specified'}\nCreate questions that test practical knowledge for this Role/Skill, while ensuring the stored database taxonomy strictly uses the DATABASE SCOPE.\n"
@@ -677,7 +672,7 @@ async def stream_generate_questions(
     try:
         raw_items = await _call_gemini_for_questions(prompt)
     except Exception as e:
-        yield f'data: {{"error": "AI generation failed: {str(e)}"}}\n\n'
+        yield f"data: {json.dumps({'error': f'AI generation failed: {str(e)}'})}\n\n"
         return
 
     if not isinstance(raw_items, list):

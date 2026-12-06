@@ -8,18 +8,38 @@ import redis
 from typing import Any
 from app.core.config import settings
 
-# Try connecting to Redis; silently fall back to memory cache if unavailable.
-redis_client = None
-if settings.REDIS_URL:
+def _build_redis_client():
+    if settings.CACHE_BACKEND.lower() == "memory" or not settings.REDIS_URL:
+        return None
     try:
-        kwargs = {"decode_responses": True}
+        kwargs: dict[str, Any] = {
+            "decode_responses": True,
+            "socket_connect_timeout": settings.REDIS_SOCKET_CONNECT_TIMEOUT_SECONDS,
+            "socket_timeout": settings.REDIS_SOCKET_TIMEOUT_SECONDS,
+        }
         if settings.REDIS_URL.startswith("rediss://"):
             kwargs["ssl_cert_reqs"] = "required"
-        redis_client = redis.Redis.from_url(settings.REDIS_URL, **kwargs)
-        redis_client.ping()
+        client = redis.Redis.from_url(settings.REDIS_URL, **kwargs)
+        client.ping()
+        return client
     except Exception as e:
         print(f"Warning: Redis connection failed: {e}")
-        redis_client = None
+        return None
+
+
+def is_redis_configured() -> bool:
+    return settings.CACHE_BACKEND.lower() != "memory" and bool(settings.REDIS_URL)
+
+
+# Try connecting to Redis; silently fall back to memory cache only when unconfigured.
+redis_client = _build_redis_client()
+
+
+def ensure_redis_client():
+    global redis_client
+    if redis_client is None and is_redis_configured():
+        redis_client = _build_redis_client()
+    return redis_client
 
 # In-process fallback cache: {key: (value, expiry_timestamp)}
 _memory_cache: dict = {}

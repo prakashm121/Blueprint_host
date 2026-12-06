@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { supabase } from '../../lib/supabase';
@@ -209,11 +209,14 @@ export default function Planner() {
     );
   }
 
-  // Find first pending milestone for context
+  // Prioritize any in_progress milestone before falling back to pending
   let nextMilestone = null;
   if (roadmap?.milestones) {
-    const pending = [...roadmap.milestones].sort((a, b) => a.priority_order - b.priority_order).filter(m => m.status === 'pending');
-    if (pending.length > 0) nextMilestone = pending[0];
+    const sorted = [...roadmap.milestones].sort((a, b) => a.priority_order - b.priority_order);
+    nextMilestone =
+      sorted.find(m => m.status === 'in_progress') ||
+      sorted.find(m => m.status === 'pending') ||
+      null;
   }
 
 
@@ -306,7 +309,12 @@ export default function Planner() {
           <Link to="/roadmap" className="flex items-center gap-3 p-3 rounded-xl border border-border-subtle bg-surface-card/50 hover:bg-surface-container/50 hover:border-border-subtle transition">
             <Target className="h-5 w-5 text-highlight shrink-0" />
             <div>
-              <p className="text-[10px] text-line font-bold uppercase tracking-wider mb-0.5">Working toward roadmap milestone</p>
+              <p className="text-[10px] text-line font-bold uppercase tracking-wider mb-0.5 flex items-center gap-2">
+                <span>Working toward roadmap milestone</span>
+                {nextMilestone.status === 'in_progress' && (
+                  <span className="rounded-full bg-highlight/15 px-1.5 py-0.5 text-[9px] text-highlight">In Progress</span>
+                )}
+              </p>
               <p className="text-sm font-semibold text-paper">{nextMilestone.title} <span className="text-line font-normal">({nextMilestone.category})</span></p>
             </div>
             <ArrowLeft className="h-4 w-4 text-outline rotate-180 ml-auto" />

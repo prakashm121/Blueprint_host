@@ -1,11 +1,12 @@
-﻿"""Celery application — handles the resume-analysis background job only.
+"""Celery application — handles reliable outbox draining and cleanup.
 
-No Celery Beat: the one genuine periodic job (planner reminders) is
-triggered by an external scheduler (GitHub Actions) hitting
-POST /api/v1/internal/scan-planner-reminders directly, not by Beat.
+Time-based reminders and quiz restock run via GitHub Actions hitting internal
+FastAPI endpoints. Outbox polling & retention cleanup run via Celery Worker +
+single-instance Celery Beat scheduled on settings.OUTBOX_POLL_SECONDS.
 
-Run worker (Windows/Upstash optimized):
-celery -A app.workers.celery_app worker --loglevel=info --pool=solo --without-gossip --without-mingle --without-heartbeat
+Run locally:
+  celery -A app.workers.celery_app worker --loglevel=info --pool=solo --without-gossip --without-mingle --without-heartbeat
+  celery -A app.workers.celery_app beat --loglevel=info
 """
 
 import os
@@ -20,6 +21,7 @@ celery_app = Celery(
     "placementos_workers",
     broker=CELERY_BROKER_URL,
     backend=CELERY_BROKER_URL,
+    include=["app.workers.tasks.outbox_tasks"],
 )
 
 celery_app.conf.update(
@@ -29,11 +31,16 @@ celery_app.conf.update(
     timezone="UTC",
     enable_utc=True,
     worker_prefetch_multiplier=1,
+    broker_connection_retry_on_startup=True,
     broker_transport_options={
         "polling_interval": 1.5,
-    }
+        "socket_timeout": settings.REDIS_SOCKET_TIMEOUT_SECONDS,
+        "socket_connect_timeout": settings.REDIS_SOCKET_CONNECT_TIMEOUT_SECONDS,
+    },
+    beat_schedule={
+        "process-mentor-context-outbox": {
+            "task": "app.workers.tasks.outbox_tasks.process_outbox",
+            "schedule": float(settings.OUTBOX_POLL_SECONDS),
+        },
+    },
 )
-
-celery_app.autodiscover_tasks(['app.workers.tasks'], related_name='ai_tasks')
-
-

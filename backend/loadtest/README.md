@@ -58,3 +58,35 @@ GEMINI_API_KEY=... .venv/Scripts/python.exe -m loadtest.server_entry_ai 8801 &
 - **Render's actual free-tier ceiling.** This runs on a dev machine, which very likely has more CPU/RAM than Render's free tier. Treat the numbers here as the *application's* ceiling, not Render's exact number.
 - **Real Supabase/network latency.** The auth stub and SQLite file are both local — no network round-trip, unlike the real Supabase Postgres connection.
 - **Write-heavy behavior under extreme concurrency**, accurately. SQLite serializes writers; the real Postgres connection pool (`pool_size=50, max_overflow=150` in `app/db/session.py`) does not. See `backend/README.md` for where this shows up in the results.
+
+---
+
+## Real-Mode End-to-End Verification & Stress Suite (`bootstrap_real.py`, `real_auth.py`, `run_real.py`)
+
+To run end-to-end stress & verification against **live infrastructure** (dedicated test PostgreSQL / Supavisor, real Supabase Auth, live Upstash Redis TLS, and optional bounded Gemini SSE calls) without modifying application code:
+
+1. **`bootstrap_real.py`** — validates and exports real `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `REDIS_URL` (`CACHE_BACKEND=redis`), and `GEMINI_API_KEY` without SQLite or stub fallbacks.
+2. **`real_auth.py`** — probes `/auth/v1/settings` and verifies real Supabase JWTs against `{SUPABASE_URL}/auth/v1/user` (supports `--tokens-file` / `--jwt`, `--login-email` / `--login-password`, `--service-role-key` ephemeral admin users, or `--auto-signup` when email auto-confirm is enabled).
+3. **`seed.py --real`** — uses `psycopg COPY ... FROM STDIN` to populate PostgreSQL catalog tables idempotently (preserving GIN/FTS indexes) and seeds user rows for verified Supabase sessions.
+4. **`server_entry_real.py`** — runs unmodified `main:app` connected to live PostgreSQL, Redis, Supabase, and Gemini.
+5. **`run_real.py`** — runs preflight checks, live security & `TrustedProxyMiddleware` (`CF-Connecting-IP`) / `RateLimitMiddleware` checks, 8-worker PostgreSQL outbox concurrency (`FOR UPDATE SKIP LOCKED`, `pg_try_advisory_lock`, batched cleanup), staged Locust capacity runs (`20,50,100`), optional bounded Gemini SSE stage (`--ai-users`), and writes redacted structured reports + PNG charts (`make_real_charts.py`) to `loadtest/results/`.
+
+Example (PowerShell):
+
+```powershell
+$env:STRESS_DATABASE_URL = "postgresql+psycopg://postgres.<ref>:<urlencoded-pw>@aws-1-ap-southeast-1.pooler.supabase.com:6543/postgres?sslmode=require"
+$env:STRESS_SUPABASE_URL = "https://<ref>.supabase.co"
+$env:STRESS_SUPABASE_ANON_KEY = "<publishable-key>"
+$env:STRESS_REDIS_URL = "rediss://default:<token>@<host>.upstash.io:6379"
+
+.venv\Scripts\python.exe -m loadtest.run_real --stages 20,50,100 --stage-time 30s --gemini-smoke
+```
+
+To include full authenticated user routes & real Gemini SSE load (`locustfile_ai.py`) when `mailer_autoconfirm=false` on the test Supabase project, pass either `--jwt <access_token>`, `--tokens-file <path>`, `--login-email` + `--login-password`, or `--service-role-key <key>`.
+
+### Latest Verified Real-Infrastructure Charts
+
+![Real-infrastructure capacity curve](docs/real_chart_1_capacity.png)
+![Per-endpoint latency at 100 concurrent users](docs/real_chart_2_endpoints.png)
+![Live stack security and PostgreSQL outbox verification](docs/real_chart_3_verification.png)
+![Real Gemini AI endpoint latencies](docs/real_chart_4_ai.png)

@@ -19,6 +19,7 @@ class User(Base):
     preparation_status = Column(String(50), nullable=True, default="early")
     onboarding_completed_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    mentor_context_version = Column(Integer, nullable=False, server_default="1", default=1)
 
     profile = relationship("Profile", back_populates="user", uselist=False)
 

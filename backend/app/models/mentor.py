@@ -15,6 +15,7 @@ class MentorConversation(Base):
     agent_mode = Column(String(20), nullable=True)  # teacher, mentor, or null for unknown
     active_topic = Column(String(200), nullable=True)  # The current teaching subject
     current_task = Column(String(50), nullable=False, default="general")
+    state_version = Column(Integer, nullable=False, server_default="1", default=1)
     
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
@@ -30,6 +31,8 @@ class MentorMessage(Base):
     user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
     role = Column(String(20), nullable=False)  # user | assistant
     content = Column(Text, nullable=False)
+    status = Column(String(20), nullable=False, server_default="completed", default="completed")
+    error_code = Column(String(64), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     __table_args__ = (

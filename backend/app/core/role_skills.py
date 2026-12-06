@@ -447,8 +447,3 @@ def get_category_for_key(role: str, skill_key: str) -> str | None:
 def get_skills_in_category(role: str, category: str) -> list[dict[str, str]]:
     """Return the list of {key, label} dicts for a role's category."""
     return ROLE_ASSESSMENT_SKILLS.get(role, {}).get(category, [])
-
-
-def get_common_keys(old_role: str, new_role: str) -> set[str]:
-    """Return skill keys that exist in both old_role and new_role (for role-change logic)."""
-    return get_valid_keys(old_role) & get_valid_keys(new_role)

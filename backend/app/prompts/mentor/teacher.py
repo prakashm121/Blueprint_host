@@ -2,6 +2,7 @@ def get_teacher_prompt(
     context: dict,
     teach_topic: str,
     teaching_mode: str,
+    teaching_task: str = "explain",
 ) -> str:
     proficiency = context.get("student_proficiency", "beginner")
     confidence = context.get("student_confidence", 25)
@@ -66,7 +67,7 @@ Prioritize:
 8. Common mistakes and misconceptions
 9. Relevant trade-offs or limitations
 
-Use code only when it genuinely improves understanding.
+Use code when explaining a programming, backend, API, database, or concurrency concept where a focused snippet clarifies how it works in practice (avoid filler boilerplate when a concept is purely theoretical).
 Do not stop at a textbook definition.
 """,
 
@@ -133,8 +134,7 @@ When relevant, explain:
 - Production considerations
 - Practical implementation
 
-Show realistic backend code when implementation helps.
-Prefer concrete FastAPI/Python examples when appropriate.
+Show realistic backend code (such as concise FastAPI/Python, stateful in-memory vs. stateless external-store handlers) whenever explaining backend architecture or API concepts so the student sees the concept working in real code, not only prose.
 Do not discuss every item mechanically; select what is relevant to the question.
 """,
 
@@ -199,7 +199,7 @@ When relevant, cover:
 - Bottlenecks
 - Capacity/performance considerations
 
-Use text-based diagrams when useful.
+Use text-based architecture/flow diagrams and focused code, API payload, or configuration snippets whenever they make the component behavior concrete.
 Do not discuss components that are irrelevant to the requested problem.
 """,
 
@@ -672,7 +672,17 @@ Before producing the response, internally check:
 10. Is the answer detailed enough to make meaningful use of the available
     output budget when the topic warrants it?
 
-Answer the user's question as an expert Teacher.
+Answer the user's question as an expert Teacher, matching your depth, structure, and inclusion of concrete code examples to how the student asked.
 """
-    
+    task_directives = {
+        "example": "\nTASK DIRECTIVE (EXAMPLE): Center your explanation around concrete, working code and/or real technical examples with clear step-by-step walkthroughs rather than abstract prose alone.\n",
+        "compare": "\nTASK DIRECTIVE (COMPARE): Compare the options side by side (internals, trade-offs, comparison table, when to choose each, plus concise contrasting code snippets when relevant to software/backend/algorithms).\n",
+        "deep_dive": "\nTASK DIRECTIVE (DEEP_DIVE): Provide a thorough, multi-layered technical deep dive covering internals, worked code/execution trace, edge cases, performance, and failure modes.\n",
+        "quiz": "\nTASK DIRECTIVE (QUIZ): Test the student's understanding with focused conceptual or applied questions on the topic and wait for their response before revealing full answers.\n",
+        "practice": "\nTASK DIRECTIVE (PRACTICE): Provide targeted practice problems or coding tasks scaled to the topic without solving everything prematurely.\n",
+    }
+    directive = task_directives.get((teaching_task or "explain").lower())
+    if directive:
+        prompt += directive
+
     return prompt

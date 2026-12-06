@@ -3,15 +3,6 @@ from sqlalchemy.sql import func
 from app.db.session import Base
 
 
-# UserQuizAttempt REMOVED — replaced by UserQuizSession (Section 2.1 of Refactor.md)
-# Reason: 1 row per answer = 15 rows + 45 index writes per session. None ever read back.
-# UserQuizSession stores 1 summary row per session = 2 index writes. Same query answers.
-
-# UserQuestionProgress REMOVED — dead code (Section 1.2 of Refactor.md)
-# Reason: Interview Q&A is free-practice material. No query in the codebase reads it.
-# Bookmarking is handled correctly by POST /api/v1/vault/ in InterviewQAEngine.jsx.
-
-
 class UserQuizSession(Base):
     """One row per completed quiz session (replaces UserQuizAttempt)."""
     __tablename__ = "user_quiz_sessions"

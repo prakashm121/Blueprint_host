@@ -1,4 +1,4 @@
-﻿import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api';
@@ -60,17 +60,18 @@ export default function Dashboard() {
         }
       }
 
-      // Fetch next milestone
+      // Fetch next milestone (prefer in_progress over pending)
       let next_milestone = "Complete onboarding to generate your roadmap";
       const { data: roadmap } = await supabase.from('role_roadmaps').select('id').eq('user_id', userRow.id).maybeSingle();
       if (roadmap) {
-        const { data: milestone } = await supabase.from('roadmap_milestones')
-          .select('title')
+        const { data: activeMilestones } = await supabase.from('roadmap_milestones')
+          .select('title, status, priority_order')
           .eq('roadmap_id', roadmap.id)
-          .eq('status', 'pending')
-          .order('priority_order', { ascending: true })
-          .limit(1)
-          .maybeSingle();
+          .in('status', ['in_progress', 'pending'])
+          .order('priority_order', { ascending: true });
+        const milestone =
+          activeMilestones?.find(m => m.status === 'in_progress') ||
+          activeMilestones?.find(m => m.status === 'pending');
         if (milestone) {
           next_milestone = milestone.title;
         } else {
@@ -243,7 +244,8 @@ export default function Dashboard() {
   });
 
   // Quiz accuracy computed values
-  const quizPracticed = quizStats?.unique_questions_practiced ?? 0;
+  const quizAttempted = quizStats?.total_attempted ?? 0;
+  const quizPracticed = quizAttempted;
   const quizCorrect = quizStats?.total_correct ?? 0;
   const quizAccuracy = quizStats?.accuracy_pct ?? 0;
 

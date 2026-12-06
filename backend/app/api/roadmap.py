@@ -1,4 +1,4 @@
-﻿"""
+"""
 roadmap.py â€” API for fetching and updating a user's role roadmap.
 The roadmap is created inline during onboarding (no background task).
 """
@@ -10,6 +10,7 @@ from app.api import deps
 from app.db.session import get_db
 from app.models.user import User
 from app.models.roadmap import RoleRoadmap, RoadmapMilestone
+from app.core.cache.context_cache import bump_mentor_context_version
 
 router = APIRouter()
 
@@ -92,6 +93,7 @@ def update_milestone_status(
         raise HTTPException(status_code=404, detail="Milestone not found")
 
     milestone.status = body.status
+    bump_mentor_context_version(db, current_user.id)
     db.commit()
     return {"success": True, "milestone_id": milestone_id, "status": body.status}
 

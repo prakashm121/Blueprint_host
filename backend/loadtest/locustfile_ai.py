@@ -14,13 +14,18 @@ Run from backend/ (server_entry_ai.py already running on 8801):
       --headless --users 5 --spawn-rate 5 --run-time 90s --csv loadtest/results/ai_run
 """
 import json
+import os
 import random
 from pathlib import Path
 
 from locust import HttpUser, between, task
 
-DATA_DIR = Path(__file__).resolve().parent / "data"
-TOKENS: dict = json.loads((DATA_DIR / "tokens.json").read_text(encoding="utf-8"))
+_MODE = os.getenv("LOADTEST_MODE", "stub").lower()
+_IS_REAL = _MODE == "real"
+
+DATA_DIR = Path(os.getenv("LOADTEST_DATA_DIR") or (Path(__file__).resolve().parent / "data"))
+_TOKENS_NAME = "real_tokens.json" if _IS_REAL else "tokens.json"
+TOKENS: dict = json.loads((DATA_DIR / _TOKENS_NAME).read_text(encoding="utf-8"))
 TOKEN_LIST = list(TOKENS.keys())
 
 LITE_MODEL = "gemini-3.5-flash-lite"
@@ -83,6 +88,23 @@ class AIUser(HttpUser):
             name="POST /planner/plans (real Gemini, lite)",
             timeout=60,
         )
+
+    @task(2)
+    def t_quiz_generate_stream(self):
+        if os.getenv("LOADTEST_ENABLE_QUIZ_STREAM", "1" if _IS_REAL else "0") != "1":
+            return
+        with self.client.post(
+            "/api/v1/hub/quiz/generate/stream",
+            json={"section": "Backend", "topic": "FastAPI", "difficulty": "Medium"},
+            headers=self.headers,
+            name="POST /hub/quiz/generate/stream (real Gemini SSE)",
+            timeout=90,
+            catch_response=True,
+        ) as resp:
+            if resp.status_code == 200 and "data:" in (resp.text or ""):
+                resp.success()
+            else:
+                resp.failure(f"status={resp.status_code} body={(resp.text or '')[:160]}")
 
     @task(1)
     def t_daily_plan(self):

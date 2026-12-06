@@ -20,14 +20,21 @@ Run from backend/ (server + stub already running — see README.md):
       --users 100 --spawn-rate 10 --run-time 2m --csv loadtest/results/stage_100
 """
 import json
+import os
 import random
 from pathlib import Path
 
 from locust import HttpUser, between, task
 
-DATA_DIR = Path(__file__).resolve().parent / "data"
-TOKENS: dict = json.loads((DATA_DIR / "tokens.json").read_text(encoding="utf-8"))
-SEED: dict = json.loads((DATA_DIR / "seed_summary.json").read_text(encoding="utf-8"))
+_MODE = os.getenv("LOADTEST_MODE", "stub").lower()
+_IS_REAL = _MODE == "real"
+
+DATA_DIR = Path(os.getenv("LOADTEST_DATA_DIR") or (Path(__file__).resolve().parent / "data"))
+_TOKENS_NAME = "real_tokens.json" if _IS_REAL else "tokens.json"
+_SUMMARY_NAME = "real_seed_summary.json" if _IS_REAL else "seed_summary.json"
+
+TOKENS: dict = json.loads((DATA_DIR / _TOKENS_NAME).read_text(encoding="utf-8"))
+SEED: dict = json.loads((DATA_DIR / _SUMMARY_NAME).read_text(encoding="utf-8"))
 
 TOKEN_LIST = list(TOKENS.keys())
 DSA_IDS = SEED["dsa_ids"]
@@ -35,9 +42,9 @@ IQ_IDS = SEED["iq_ids"]
 TOPICS = SEED["dsa_topics"]
 COMPANIES = SEED["dsa_companies"]
 IQ_CATEGORIES = SEED["iq_categories"]
-NOTIFS_BY_USER = SEED["notifications_by_user"]
-VAULT_BY_USER = SEED["vault_ids_by_user"]
-MILESTONES_BY_USER = SEED["milestones_by_user"]
+NOTIFS_BY_USER = SEED.get("notifications_by_user", {})
+VAULT_BY_USER = SEED.get("vault_ids_by_user", {})
+MILESTONES_BY_USER = SEED.get("milestones_by_user", {})
 
 
 class AppUser(HttpUser):
@@ -45,28 +52,30 @@ class AppUser(HttpUser):
     wait_time = between(0.3, 1.8)
 
     def on_start(self):
-        token = random.choice(TOKEN_LIST)
-        self.user_supabase_id = TOKENS[token]["id"]
-        self.user_id = str(TOKENS[token]["_user_id"])
-        self.headers = {"Authorization": f"Bearer {token}"}
+        if TOKEN_LIST:
+            token = random.choice(TOKEN_LIST)
+            self.user_supabase_id = TOKENS[token]["id"]
+            self.user_id = str(TOKENS[token]["_user_id"])
+            self.headers = {"Authorization": f"Bearer {token}"}
+        else:
+            self.user_supabase_id = None
+            self.user_id = None
+            self.headers = {}
 
     # ------------------------------------------------------------- Tier 1: reads
 
     @task(10)
     def t_dashboard_bundle(self):
         """What the dashboard page fires on load."""
+        if not self.headers:
+            return
         self.client.get("/api/v1/auth/me", headers=self.headers, name="GET /auth/me")
         self.client.get("/api/v1/profile/", headers=self.headers, name="GET /profile/")
         self.client.get("/api/v1/planner/plans", headers=self.headers, name="GET /planner/plans")
         self.client.get("/api/v1/roadmap", headers=self.headers, name="GET /roadmap")
         self.client.get("/api/v1/notifications/", headers=self.headers, name="GET /notifications/")
-        # GET /hub/stats/dsa is deliberately NOT included: its streak query does
-        # cast(UserCodingProgress.created_at, Date) at the SQL level. That's a
-        # correct, standard cast on the real Postgres database, but SQLite has no
-        # real DATE type (it's dynamically typed), so the cast comes back as
-        # something SQLAlchemy's SQLite result-processor can't parse as a date —
-        # another SQLite-only round-trip gap, not a reachable production bug,
-        # same category as the /planner/daily exclusion above. See README.md.
+        if _IS_REAL:
+            self.client.get("/api/v1/hub/stats/dsa", headers=self.headers, name="GET /hub/stats/dsa")
 
     @task(20)
     def t_browse_coding(self):
@@ -83,7 +92,8 @@ class AppUser(HttpUser):
     def t_coding_detail(self):
         pid = random.choice(DSA_IDS)
         self.client.get(f"/api/v1/hub/coding/{pid}", headers=self.headers, name="GET /hub/coding/[id]")
-        self.client.get(f"/api/v1/hub/coding/{pid}/progress", headers=self.headers, name="GET /hub/coding/[id]/progress")
+        if self.headers:
+            self.client.get(f"/api/v1/hub/coding/{pid}/progress", headers=self.headers, name="GET /hub/coding/[id]/progress")
 
     @task(15)
     def t_browse_interview(self):
@@ -96,10 +106,14 @@ class AppUser(HttpUser):
 
     @task(6)
     def t_assessments(self):
+        if not self.headers:
+            return
         self.client.get("/api/v1/assessments/subjects", headers=self.headers, name="GET /assessments/subjects")
 
     @task(5)
     def t_vault_browse(self):
+        if not self.headers:
+            return
         self.client.get("/api/v1/vault/?limit=20", headers=self.headers, name="GET /vault/")
         rt = random.choice(["DSA", "INTERVIEW"])
         self.client.get(f"/api/v1/vault/saved-ids?reference_type={rt}", headers=self.headers, name="GET /vault/saved-ids")
@@ -112,10 +126,27 @@ class AppUser(HttpUser):
     def t_quiz_inventory(self):
         self.client.get("/api/v1/hub/quiz/inventory", headers=self.headers, name="GET /hub/quiz/inventory")
 
+    @task(3)
+    def t_quiz_generate_unauth_guard(self):
+        if not _IS_REAL:
+            return
+        with self.client.post(
+            "/api/v1/hub/quiz/generate/stream",
+            json={"section": "OS", "topic": "Deadlocks", "difficulty": "Medium"},
+            name="POST /hub/quiz/generate/stream [unauth->401]",
+            catch_response=True,
+        ) as resp:
+            if resp.status_code == 401:
+                resp.success()
+            else:
+                resp.failure(f"Expected 401 for unauthenticated quiz generation, got {resp.status_code}")
+
     # ------------------------------------------------------------- Tier 2: writes
 
     @task(6)
     def t_coding_progress_write(self):
+        if not self.headers:
+            return
         pid = random.choice(DSA_IDS)
         status = random.choice(["attempted", "solved"])
         self.client.post(
@@ -127,6 +158,8 @@ class AppUser(HttpUser):
 
     @task(4)
     def t_quiz_session(self):
+        if not self.headers:
+            return
         self.client.post(
             "/api/v1/hub/quiz/session",
             json={"section": "All", "topic": "All", "difficulty": "All", "limit": 5, "replay": True},
@@ -136,6 +169,8 @@ class AppUser(HttpUser):
 
     @task(5)
     def t_notification_read(self):
+        if not self.headers:
+            return
         notifs = NOTIFS_BY_USER.get(self.user_id) or []
         if not notifs:
             return
@@ -144,6 +179,8 @@ class AppUser(HttpUser):
 
     @task(3)
     def t_milestone_toggle(self):
+        if not self.headers:
+            return
         ms = MILESTONES_BY_USER.get(self.user_id) or []
         if not ms:
             return
@@ -158,6 +195,8 @@ class AppUser(HttpUser):
 
     @task(3)
     def t_vault_add_then_remove(self):
+        if not self.headers:
+            return
         pid = random.choice(DSA_IDS)
         with self.client.post(
             "/api/v1/vault/",

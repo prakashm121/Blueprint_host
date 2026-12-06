@@ -1,6 +1,7 @@
 # app/api/v1/hub.py
 
 import hashlib
+import logging
 from datetime import date, timedelta
 from typing import Optional,List
 
@@ -11,12 +12,17 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.core.cache import delete_cache, get_cache, set_cache
+from app.core.cache.context_cache import bump_mentor_context_version
+from app.core.config import settings
+from app.core.rate_limit import enforce_daily, enforce_window
 from app.db.session import get_db
 from fastapi.responses import StreamingResponse
 from app.services.quiz_generator import (
     get_inventory_summary, stream_generate_questions, resolve_career_to_quiz_scope,
-    QUIZ_TAXONOMY, VALID_DIFFICULTIES, UnsupportedCareerScope
+    QUIZ_TAXONOMY, VALID_DIFFICULTIES, TOPIC_TO_SECTION, UnsupportedCareerScope
 )
+
+logger = logging.getLogger("placementos.hub")
 
 from app.models.hub import DSAProblem, InterviewQuestion, QuizQuestion
 from app.models.hub_progress import UserCodingProgress, UserQuizSession, UserQuizQuestionAttempt
@@ -366,9 +372,12 @@ def submit_quiz_attempt(
     """
     if not body.answers:
         raise HTTPException(status_code=400, detail="No answers submitted.")
- 
+
     submitted_ids = [a.quiz_id for a in body.answers]
- 
+    unique_ids = set(submitted_ids)
+    if len(unique_ids) != len(submitted_ids):
+        raise HTTPException(status_code=422, detail="Duplicate quiz_id entries in submission.")
+
     # Validate submitted option values
     valid_options = {"A", "B", "C", "D"}
     for answer in body.answers:
@@ -377,17 +386,17 @@ def submit_quiz_attempt(
                 status_code=422,
                 detail=f"Invalid option '{answer.selected_option}' for quiz_id {answer.quiz_id}. Must be A, B, C, or D.",
             )
- 
+
     # Fetch all referenced questions in a single query
     questions = (
         db.query(QuizQuestion)
-        .filter(QuizQuestion.id.in_(submitted_ids))
+        .filter(QuizQuestion.id.in_(unique_ids))
         .all()
     )
- 
-    if len(questions) != len(submitted_ids):
+
+    if len(questions) != len(unique_ids):
         found_ids    = {q.id for q in questions}
-        missing_ids  = set(submitted_ids) - found_ids
+        missing_ids  = unique_ids - found_ids
         raise HTTPException(
             status_code=404,
             detail=f"Quiz question(s) not found: {sorted(missing_ids)}",
@@ -443,6 +452,7 @@ def submit_quiz_attempt(
         attempt.session_id = session.id
         db.add(attempt)
         
+    bump_mentor_context_version(db, current_user.id)
     db.commit()
  
     # Invalidate the quiz stats cache so the sidebar refreshes
@@ -613,6 +623,7 @@ def update_coding_progress(
             dsa_id=problem_id,
             status=body.status,
         ))
+    bump_mentor_context_version(db, current_user.id)
     db.commit()
 
     delete_cache(f"dsa:stats:{current_user.id}")
@@ -638,15 +649,47 @@ def get_quiz_inventory(db: Session = Depends(get_db)):
 async def generate_quiz_stream(
     body: QuizGenerateRequest,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
-    # 1. Resolve exact scope
-    section, topic = body.section, body.topic
+    enforce_window(
+        "quiz_gen",
+        current_user.id,
+        settings.QUIZ_GENERATION_PER_MINUTE,
+        60,
+        "Too many quiz generation requests. Please wait a minute.",
+    )
+    # 1. Normalize & resolve exact scope ("All" / blank -> None)
+    section = (body.section or "").strip() or None
+    topic = (body.topic or "").strip() or None
+    difficulty = (body.difficulty or "").strip() or "Medium"
+
+    if section and section.lower() == "all":
+        section = None
+    if topic and topic.lower() == "all":
+        topic = None
+    if difficulty.lower() == "all":
+        difficulty = "Medium"
+    else:
+        difficulty = difficulty.capitalize()
+
+    # Canonicalize section case if provided
+    if section and section not in QUIZ_TAXONOMY:
+        matched_section = next((s for s in QUIZ_TAXONOMY if s.lower() == section.lower()), None)
+        if matched_section:
+            section = matched_section
+
+    # If user picked a topic without selecting a section card, infer section from topic
+    if not section and topic:
+        inferred = TOPIC_TO_SECTION.get(topic.lower())
+        if inferred:
+            section, topic = inferred
 
     if section and not topic and section in QUIZ_TAXONOMY:
         topics = QUIZ_TAXONOMY[section]
         if topics:
             topic = random.choice(topics)
         else:
+            logger.warning("[Quiz Stream] 400 No valid topics for section=%r", section)
             raise HTTPException(400, f"No valid topics found for section: {section}")
 
     if not section or not topic:
@@ -656,6 +699,7 @@ async def generate_quiz_stream(
                 section = resolved["section"]
                 topic = resolved["topic"]
             except UnsupportedCareerScope as e:
+                logger.warning("[Quiz Stream] 400 UnsupportedCareerScope category=%r skill=%r: %s", body.category, body.skill, e)
                 raise HTTPException(400, str(e))
         else:
             if not section:
@@ -668,18 +712,37 @@ async def generate_quiz_stream(
                 if topics:
                     topic = random.choice(topics)
                 else:
+                    logger.warning("[Quiz Stream] 400 No valid topics for section=%r", section)
                     raise HTTPException(400, f"No valid topics found for section: {section}")
 
     if section not in QUIZ_TAXONOMY:
+        logger.warning("[Quiz Stream] 400 Unknown section=%r (raw=%r topic=%r)", section, body.section, body.topic)
         raise HTTPException(400, f"Unknown section: {section}")
-    if topic not in QUIZ_TAXONOMY.get(section, []):
-        raise HTTPException(400, f"Topic {topic} not valid for {section}")
-    if body.difficulty not in VALID_DIFFICULTIES:
-        raise HTTPException(400, f"Invalid difficulty: {body.difficulty}")
+
+    section_topics = QUIZ_TAXONOMY.get(section, [])
+    if topic not in section_topics:
+        matched_topic = next((t for t in section_topics if t.lower() == topic.lower()), None)
+        if matched_topic:
+            topic = matched_topic
+        else:
+            logger.warning("[Quiz Stream] 400 Topic %r not valid for section=%r", topic, section)
+            raise HTTPException(400, f"Topic {topic} not valid for {section}")
+
+    if difficulty not in VALID_DIFFICULTIES:
+        logger.warning("[Quiz Stream] 400 Invalid difficulty=%r (raw=%r)", difficulty, body.difficulty)
+        raise HTTPException(400, f"Invalid difficulty: {difficulty}")
+
+    enforce_daily(
+        "quiz_gen",
+        current_user.id,
+        settings.QUIZ_GENERATION_DAILY_LIMIT,
+        "Daily quiz generation limit reached. Try again tomorrow.",
+        strict=True,
+    )
 
     return StreamingResponse(
         stream_generate_questions(
-            db=db, section=section, topic=topic, difficulty=body.difficulty,
+            db=db, section=section, topic=topic, difficulty=difficulty,
             role=body.role, category=body.category, skill=body.skill
         ),
         media_type="text/event-stream"

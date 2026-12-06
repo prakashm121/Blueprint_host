@@ -1,15 +1,21 @@
-﻿import json
+import inspect
+import json
 import time
-from datetime import datetime, timedelta
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
-from sqlalchemy import func
+import asyncio
+import logging
+import anyio
+from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 from pydantic import BaseModel, Field, field_validator
 from typing import Optional
 
 from app.api import deps
+from app.ai.errors import AIError
 from app.core.config import settings
+from app.core.request_context import create_request_context_from_request
+from app.core.telemetry import telemetry
 from app.core.rate_limit import (
     enforce_daily,
     enforce_window,
@@ -17,41 +23,22 @@ from app.core.rate_limit import (
     seconds_until_ist_midnight,
     too_many_requests,
 )
-from app.core.cache import redis_client
-from app.db.session import get_db
+from app.services.mentor.mentor_context import get_mentor_context_async
+from app.db.session import SessionLocal, get_db
 from app.models.user import User
 from app.models.mentor import MentorConversation, MentorMessage
-from app.models.assessment import UserSkillAssessment
-from app.services.context_builder import build_mentor_context, build_teacher_context
-from app.services.mentor.classifier import resolve_conversation_state
+from app.services.context_builder import build_teacher_context
+from app.services.mentor.classifier import resolve_route_deterministically
 from app.services.mentor.service import (
+    generate_greeting_response_stream,
     generate_teacher_response_stream,
     generate_mentor_response_stream,
+    resolve_turn_hybrid,
 )
 
 
+logger = logging.getLogger("placementos.mentor.api")
 router = APIRouter()
-
-
-def _update_skill_confidence(db: Session, user: User, topic: str, delta: int = 10) -> None:
-    """Nudge self-rated confidence for a skill after a successful teaching session. Capped at 90."""
-    if not topic:
-        return
-    try:
-        topic_key = topic.lower().strip().replace(" ", "_")
-        assessment = (
-            db.query(UserSkillAssessment)
-            .filter(
-                UserSkillAssessment.user_id == user.id,
-                UserSkillAssessment.skill_key == topic_key,
-            )
-            .first()
-        )
-        if assessment:
-            assessment.self_rated_confidence = min(90, int(assessment.self_rated_confidence) + delta)
-            db.commit()
-    except Exception:
-        pass  # Never crash the chat because of this side-effect
 
 # ---------------------------------------------------------------------------
 # Rate limiting helper
@@ -117,13 +104,6 @@ class MessageRequest(BaseModel):
         if v is not None and len(json.dumps(v, default=str)) > 8000:
             raise ValueError("seed_context is too large")
         return v
-
-
-class MessageResponse(BaseModel):
-    id: int
-    role: str
-    content: str
-    created_at: str
 
 
 class ConversationSummary(BaseModel):
@@ -214,6 +194,7 @@ def get_conversation(
                 "id": m.id,
                 "role": m.role,
                 "content": m.content,
+                "status": getattr(m, "status", "completed"),
                 "created_at": m.created_at.isoformat(),
             }
             for m in messages
@@ -221,16 +202,159 @@ def get_conversation(
     )
 
 
+def _persist_completed_message_sync(
+    *,
+    convo_id: int,
+    user_id: int,
+    reply_text: str,
+    request_id: str,
+) -> Optional[dict]:
+    db = SessionLocal()
+    try:
+        if db.bind and db.bind.dialect.name == "postgresql":
+            db.execute(text("SET LOCAL statement_timeout = 3000"))
+        assistant_msg = MentorMessage(
+            conversation_id=convo_id,
+            user_id=user_id,
+            role="assistant",
+            content=reply_text,
+            status="completed",
+            error_code=None,
+        )
+        db.add(assistant_msg)
+        db.commit()
+        db.refresh(assistant_msg)
+        return {
+            "id": assistant_msg.id,
+            "created_at": assistant_msg.created_at.isoformat(),
+        }
+    except Exception as exc:
+        db.rollback()
+        logger.error(
+            "[Stream] Finalization persistence failed chars=%d: %s",
+            len(reply_text),
+            exc,
+        )
+        return None
+    finally:
+        db.close()
+
+
+def _cleanup_or_persist_interrupted_sync(
+    *,
+    convo_id: int,
+    user_id: int,
+    user_msg_id: int,
+    reply_text: str,
+    error_code: str,
+    request_id: str,
+) -> None:
+    db = SessionLocal()
+    try:
+        if db.bind and db.bind.dialect.name == "postgresql":
+            db.execute(text("SET LOCAL statement_timeout = 3000"))
+        if not reply_text:
+            umsg = db.query(MentorMessage).filter(MentorMessage.id == user_msg_id).first()
+            if umsg is not None:
+                db.delete(umsg)
+                db.commit()
+        else:
+            assistant_msg = MentorMessage(
+                conversation_id=convo_id,
+                user_id=user_id,
+                role="assistant",
+                content=reply_text,
+                status="interrupted",
+                error_code=error_code,
+            )
+            db.add(assistant_msg)
+            db.commit()
+    except Exception as exc:
+        db.rollback()
+        logger.error(
+            "[Stream] Interrupted/cleanup persistence failed error_code=%s chars=%d: %s",
+            error_code,
+            len(reply_text),
+            exc,
+        )
+    finally:
+        db.close()
+
+
+def _apply_optimistic_state_and_teacher_ctx_sync(
+    *,
+    convo_id: int,
+    user: User,
+    expected_state_version: int,
+    new_mode: str,
+    new_topic: Optional[str],
+    new_task: str,
+    prev_mode: Optional[str],
+    prev_topic: Optional[str],
+) -> Optional[dict]:
+    """
+    Conditionally update conversation mode/topic using optimistic state_version
+    so concurrent older requests never overwrite newer conversation state.
+    If final mode is teacher, builds teacher_ctx inside the same short session.
+    """
+    db = SessionLocal()
+    try:
+        if db.bind and db.bind.dialect.name == "postgresql":
+            db.execute(text("SET LOCAL statement_timeout = 3000"))
+
+        if new_mode != prev_mode or new_topic != prev_topic:
+            updated = (
+                db.query(MentorConversation)
+                .filter(
+                    MentorConversation.id == convo_id,
+                    MentorConversation.state_version == expected_state_version,
+                )
+                .update(
+                    {
+                        "agent_mode": new_mode,
+                        "active_topic": new_topic,
+                        "current_task": new_task,
+                        "state_version": expected_state_version + 1,
+                    },
+                    synchronize_session=False,
+                )
+            )
+            if updated == 0:
+                logger.info(
+                    "[Stream] Skipped stale state write convo_id=%s expected_state_version=%s",
+                    convo_id,
+                    expected_state_version,
+                )
+            db.commit()
+
+        if new_mode == "teacher":
+            return build_teacher_context(db, user, new_topic)
+        return None
+    finally:
+        db.close()
+
+
+def _fn_accepts_kwarg(fn, kwarg_name: str) -> bool:
+    try:
+        params = inspect.signature(fn).parameters
+        return kwarg_name in params or any(
+            p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()
+        )
+    except Exception:
+        return False
+
+
 @router.post("/conversations/{conversation_id}/stream")
 async def stream_message(
     conversation_id: int,
     body: MessageRequest,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(deps.get_current_active_user),
+    request: Request,
+    current_user: User = Depends(deps.get_current_active_user_short_session),
 ):
     """
     SSE streaming endpoint. Returns text/event-stream.
-    Full assistant reply is persisted to DB once streaming completes.
+    Uses short-lived DB sessions closed before any Gemini classification or
+    generation so no DB connection is held during AI calls.
     """
     import json as _json
 
@@ -238,128 +362,389 @@ async def stream_message(
     if not trimmed:
         raise HTTPException(status_code=422, detail="Message cannot be empty")
 
-    convo = db.query(MentorConversation).filter(
-        MentorConversation.id == conversation_id,
-        MentorConversation.user_id == current_user.id,
-    ).first()
-    if not convo:
-        raise HTTPException(status_code=404, detail="Conversation not found")
-
-    _enforce_mentor_limits(db, current_user, convo.id)
-
-    # Only models from the configured mentor chain may be requested; anything else is ignored.
     model_override = body.model_override if body.model_override in settings.GEMINI_MENTOR_MODELS else None
+    expected_ctx_ver = int(getattr(current_user, "mentor_context_version", 1) or 1)
 
-    history_msgs = (
-        db.query(MentorMessage)
-        .filter(MentorMessage.conversation_id == convo.id)
-        .order_by(MentorMessage.created_at.asc(), MentorMessage.id.asc())
-        .limit(20)
-        .all()
-    )
-    history = [{"role": m.role, "content": m.content} for m in history_msgs]
+    # Short pre-stream DB transaction: validate, rate-limit, load history, persist user_msg, close session.
+    t_handler = time.perf_counter()
+    handler_mono = time.perf_counter()
+    pre_db = SessionLocal()
+    teacher_ctx = None
+    det_ms = 0.0
+    teacher_ctx_ms = 0.0
+    try:
+        convo = pre_db.query(MentorConversation).filter(
+            MentorConversation.id == conversation_id,
+            MentorConversation.user_id == current_user.id,
+        ).first()
+        if not convo:
+            raise HTTPException(status_code=404, detail="Conversation not found")
 
-    t0 = time.perf_counter()
-    state = resolve_conversation_state(
-        current_mode=convo.agent_mode,
-        current_topic=convo.active_topic,
-        message=trimmed
-    )
-    print(f"[Latency] Router: {time.perf_counter() - t0:.3f}s")
-    convo.agent_mode = state["mode"]
-    convo.active_topic = state["topic"]
-    convo.current_task = state["task"]
-    db.commit()
+        _enforce_mentor_limits(pre_db, current_user, convo.id)
 
-    user_msg = MentorMessage(
-        conversation_id=convo.id,
-        user_id=current_user.id,
-        role="user",
-        content=trimmed,
-    )
-    db.add(user_msg)
-    db.commit()
-    db.refresh(user_msg)
+        history_msgs = (
+            pre_db.query(MentorMessage)
+            .filter(MentorMessage.conversation_id == convo.id)
+            .order_by(MentorMessage.created_at.asc(), MentorMessage.id.asc())
+            .limit(20)
+            .all()
+        )
+        history = [{"role": m.role, "content": m.content} for m in history_msgs]
 
-    async def event_generator():
-        full_reply = []
-        try:
-            t1 = time.perf_counter()
-            if convo.agent_mode == "teacher":
-                teacher_ctx = build_teacher_context(db, current_user, convo.active_topic)
-                print(f"[Latency] DB/Context (Teacher): {time.perf_counter() - t1:.3f}s")
-                gen = generate_teacher_response_stream(
-                    context=teacher_ctx,
-                    topic=convo.active_topic or "General",
-                    message=trimmed,
-                    history=history,
-                    model_override=model_override,
+        prev_mode, prev_topic = convo.agent_mode, convo.active_topic
+        expected_state_ver = int(getattr(convo, "state_version", 1) or 1)
+
+        t_det0 = time.perf_counter()
+        route_decision = resolve_route_deterministically(
+            current_mode=prev_mode,
+            current_topic=prev_topic,
+            message=trimmed,
+        )
+        det_ms = (time.perf_counter() - t_det0) * 1000.0
+
+        needs_async_hybrid = bool(
+            route_decision.needs_semantic_classification and settings.AI_ENABLE_HYBRID_ROUTING
+        )
+        req_ctx = create_request_context_from_request(request, mode=route_decision.conversation_mode)
+        perf_base = getattr(req_ctx, "_perf_started_at", None)
+        if perf_base is not None:
+            auth_ms = round(max(0.0, (handler_mono - perf_base) * 1000.0), 2)
+        else:
+            auth_ms = round(max(0.0, (time.monotonic() - req_ctx.started_at) * 1000.0), 2)
+        req_ctx.set_trace(auth_ms=auth_ms)
+
+        user_msg = MentorMessage(
+            conversation_id=convo.id,
+            user_id=current_user.id,
+            role="user",
+            content=trimmed,
+        )
+        pre_db.add(user_msg)
+
+        if not needs_async_hybrid:
+            final_task = (
+                route_decision.mentor_task
+                if route_decision.conversation_mode == "mentor"
+                else route_decision.teaching_task
+            )
+            if (
+                route_decision.conversation_mode != prev_mode
+                or route_decision.current_topic != prev_topic
+                or convo.current_task != final_task
+            ):
+                convo.agent_mode = route_decision.conversation_mode
+                convo.active_topic = route_decision.current_topic
+                convo.current_task = final_task
+                convo.state_version = expected_state_ver + 1
+
+        pre_db.commit()
+        pre_db.refresh(user_msg)
+        user_msg_id = user_msg.id
+        convo_id = convo.id
+
+        if (
+            not needs_async_hybrid
+            and not route_decision.is_smalltalk
+            and route_decision.conversation_mode == "teacher"
+        ):
+            t_ctx0 = time.perf_counter()
+            teacher_ctx = build_teacher_context(pre_db, current_user, route_decision.current_topic)
+            teacher_ctx_ms = (time.perf_counter() - t_ctx0) * 1000.0
+            req_ctx.set_trace(context_ms=round(teacher_ctx_ms, 2))
+            logger.info("[Latency] DB/Context (Teacher): %.3fs", teacher_ctx_ms / 1000.0)
+    finally:
+        pre_db.close()
+
+    pre_db_ms = round(max(0.0, (time.perf_counter() - t_handler) * 1000.0 - det_ms - teacher_ctx_ms), 2)
+    req_ctx.set_trace(pre_db_ms=pre_db_ms)
+
+    # Semantic routing runs strictly AFTER closing pre_db (zero DB connection held during LLM call)
+    router_ms = det_ms
+    if needs_async_hybrid:
+        t_sem0 = time.perf_counter()
+        route_decision = await resolve_turn_hybrid(
+            current_mode=prev_mode,
+            current_topic=prev_topic,
+            message=trimmed,
+            history=history,
+            request_context=req_ctx,
+            allow_semantic_llm=True,
+        )
+        router_ms += (time.perf_counter() - t_sem0) * 1000.0
+        # Correction E: Recalculate deadlines from original http_started_at for final authoritative mode
+        req_ctx.recalculate_for_mode(route_decision.conversation_mode)
+        final_task = (
+            route_decision.mentor_task
+            if route_decision.conversation_mode == "mentor"
+            else route_decision.teaching_task
+        )
+        if (
+            (not route_decision.is_smalltalk and route_decision.conversation_mode == "teacher")
+            or route_decision.conversation_mode != prev_mode
+            or route_decision.current_topic != prev_topic
+        ):
+            t_ctx0 = time.perf_counter()
+            if route_decision.is_smalltalk:
+                await asyncio.to_thread(
+                    _apply_optimistic_state_and_teacher_ctx_sync,
+                    convo_id=convo_id,
+                    user=current_user,
+                    expected_state_version=expected_state_ver,
+                    new_mode=route_decision.conversation_mode,
+                    new_topic=route_decision.current_topic,
+                    new_task=final_task,
+                    prev_mode=prev_mode,
+                    prev_topic=prev_topic,
                 )
             else:
-                mentor_ctx = build_mentor_context(db, current_user)
-                print(f"[Latency] DB/Context (Mentor): {time.perf_counter() - t1:.3f}s")
-                gen = generate_mentor_response_stream(
-                    context=mentor_ctx,
+                teacher_ctx = await asyncio.to_thread(
+                    _apply_optimistic_state_and_teacher_ctx_sync,
+                    convo_id=convo_id,
+                    user=current_user,
+                    expected_state_version=expected_state_ver,
+                    new_mode=route_decision.conversation_mode,
+                    new_topic=route_decision.current_topic,
+                    new_task=final_task,
+                    prev_mode=prev_mode,
+                    prev_topic=prev_topic,
+                )
+                if route_decision.conversation_mode == "teacher":
+                    teacher_ctx_ms = (time.perf_counter() - t_ctx0) * 1000.0
+                    req_ctx.set_trace(context_ms=round(teacher_ctx_ms, 2))
+
+    authoritative_mode = route_decision.conversation_mode or "mentor"
+    convo_topic = route_decision.current_topic
+    req_ctx.route_decision = route_decision
+    router_ms_rounded = round(router_ms, 2)
+    if route_decision.is_smalltalk:
+        req_ctx.set_trace(context_ms=0.0)
+    req_ctx.set_trace(
+        router_ms=router_ms_rounded,
+        routing_action=route_decision.action,
+        classifier_source=route_decision.source,
+        complexity=route_decision.complexity,
+        thinking_level=route_decision.complexity,
+    )
+    logger.info(
+        "[Latency] Classification/Router: %.3fs pre_db=%.3fs mode=%s src=%s complexity=%s",
+        router_ms_rounded / 1000.0,
+        pre_db_ms / 1000.0,
+        authoritative_mode,
+        route_decision.source,
+        route_decision.complexity,
+    )
+
+    telemetry_emitted = False
+
+    def _emit_telemetry_once():
+        nonlocal telemetry_emitted
+        if telemetry_emitted:
+            return
+        telemetry_emitted = True
+        if req_ctx.http_timings:
+            if "http_first_chunk_ms" in req_ctx.http_timings:
+                req_ctx.set_trace(http_first_chunk_ms=req_ctx.http_timings["http_first_chunk_ms"])
+            if "asgi_max_chunk_gap_ms" in req_ctx.http_timings:
+                req_ctx.set_trace(asgi_max_chunk_gap_ms=req_ctx.http_timings["asgi_max_chunk_gap_ms"])
+            if "http_response_complete_ms" in req_ctx.http_timings:
+                req_ctx.set_trace(http_response_complete_ms=req_ctx.http_timings["http_response_complete_ms"])
+        total_ms = req_ctx.elapsed_ms()
+        tr = req_ctx.trace
+        attributed = sum(
+            float(tr.get(k) or 0.0)
+            for k in (
+                "auth_ms",
+                "pre_db_ms",
+                "router_ms",
+                "context_ms",
+                "fallback_wait_ms",
+                "model_ttft_ms",
+                "stream_tail_ms",
+                "finalization_ms",
+            )
+        )
+        req_ctx.set_trace(
+            total_ms=total_ms,
+            unattributed_ms=round(total_ms - attributed, 2),
+        )
+        telemetry.record_trace(req_ctx.trace)
+
+    req_state = getattr(request, "state", None)
+    has_middleware_hook = False
+    if req_state is not None and hasattr(req_ctx, "http_timings") and isinstance(getattr(req_state, "http_timings", None), dict):
+        try:
+            req_state.on_request_done = _emit_telemetry_once
+            has_middleware_hook = True
+        except Exception:
+            has_middleware_hook = False
+
+    async def event_generator():
+        full_reply: list[str] = []
+        persisted = False
+        stream_status = "completed"
+        failure_code = "AI_STREAM_INTERRUPTED"
+        gen = None
+        finalization_ms = 0.0
+        try:
+            t1 = time.perf_counter()
+            if route_decision.is_smalltalk:
+                req_ctx.set_trace(context_ms=0.0)
+                gen = generate_greeting_response_stream(
                     message=trimmed,
                     history=history,
+                    student_name=getattr(current_user, "full_name", None),
+                    mode=authoritative_mode,
+                    active_topic=convo_topic,
                     model_override=model_override,
+                    request_context=req_ctx,
                 )
+            elif authoritative_mode == "teacher":
+                t_kwargs = {
+                    "context": teacher_ctx,
+                    "topic": convo_topic or "General",
+                    "message": trimmed,
+                    "history": history,
+                    "model_override": model_override,
+                    "request_context": req_ctx,
+                }
+                if _fn_accepts_kwarg(generate_teacher_response_stream, "route_decision"):
+                    t_kwargs["route_decision"] = route_decision
+                gen = generate_teacher_response_stream(**t_kwargs)
+            else:
+                mentor_ctx = await get_mentor_context_async(
+                    current_user.id,
+                    expected_version=expected_ctx_ver,
+                    request_context=req_ctx,
+                    user_obj=current_user,
+                )
+                mentor_ctx_ms = round((time.perf_counter() - t1) * 1000.0, 2)
+                req_ctx.set_trace(context_ms=mentor_ctx_ms)
+                logger.info("[Latency] DB/Context (Mentor): %.3fs", mentor_ctx_ms / 1000.0)
+                m_kwargs = {
+                    "context": mentor_ctx,
+                    "message": trimmed,
+                    "history": history,
+                    "model_override": model_override,
+                    "request_context": req_ctx,
+                }
+                if _fn_accepts_kwarg(generate_mentor_response_stream, "route_decision"):
+                    m_kwargs["route_decision"] = route_decision
+                gen = generate_mentor_response_stream(**m_kwargs)
 
             t2 = time.perf_counter()
             async for chunk in gen:
                 full_reply.append(chunk)
                 yield f"data: {_json.dumps({'chunk': chunk})}\n\n"
-                
-            print(f"[Latency] AI Generation Stream ({convo.agent_mode.capitalize()}): {time.perf_counter() - t2:.3f}s")
-            print(f"[Latency] Total Stream Request Time: {time.perf_counter() - t0:.3f}s")
 
+            logger.info(
+                "[Latency] Generation Stream (%s): %.3fs | Total so far: %.1fms",
+                authoritative_mode.capitalize(),
+                time.perf_counter() - t2,
+                req_ctx.elapsed_ms(),
+            )
+
+            if full_reply:
+                reply_text = "".join(full_reply)
+                persist_budget = max(0.5, min(settings.AI_FINALIZATION_RESERVE_SECONDS, req_ctx.remaining_finalization() or settings.AI_FINALIZATION_RESERVE_SECONDS))
+                t_fin0 = time.perf_counter()
+                try:
+                    saved = await asyncio.wait_for(
+                        asyncio.to_thread(
+                            _persist_completed_message_sync,
+                            convo_id=convo_id,
+                            user_id=current_user.id,
+                            reply_text=reply_text,
+                            request_id=req_ctx.request_id,
+                        ),
+                        timeout=persist_budget,
+                    )
+                except asyncio.TimeoutError:
+                    saved = None
+                    logger.error(
+                        "[Stream] Finalization persistence timed out budget=%.2fs chars=%d",
+                        persist_budget,
+                        len(reply_text),
+                    )
+                finalization_ms = (time.perf_counter() - t_fin0) * 1000.0
+                if saved is not None:
+                    persisted = True
+                    yield f"data: {_json.dumps({'done': True, 'id': saved['id'], 'created_at': saved['created_at']})}\n\n"
+
+        except asyncio.CancelledError:
+            stream_status = "interrupted"
+            failure_code = "CLIENT_DISCONNECTED"
+            logger.info(
+                "[Stream] Client disconnected / cancelled elapsed_ms=%.1f partial_chunks=%d",
+                req_ctx.elapsed_ms(),
+                len(full_reply),
+            )
+            raise
+        except AIError as e:
+            stream_status = "interrupted" if full_reply else "error"
+            failure_code = getattr(e, "error_code", "AI_ERROR")
+            logger.warning(
+                "[Stream] AIError code=%s elapsed_ms=%.1f partial_chunks=%d detail=%s",
+                failure_code,
+                req_ctx.elapsed_ms(),
+                len(full_reply),
+                e,
+            )
+            yield f"data: {_json.dumps({'error': 'The AI service is unavailable right now.'})}\n\n"
+            return
         except Exception as e:
-            import traceback
-            print(f"[Stream] event_generator ERROR: {e}")
-            traceback.print_exc()
+            stream_status = "interrupted" if full_reply else "error"
+            failure_code = "AI_STREAM_INTERRUPTED"
+            logger.exception(
+                "[Stream] Unexpected event_generator ERROR elapsed_ms=%.1f: %s",
+                req_ctx.elapsed_ms(),
+                e,
+            )
             yield f"data: {_json.dumps({'error': 'The AI service is unavailable right now.'})}\n\n"
             return
         finally:
-            if not full_reply:
-                # Nothing was generated: drop the unanswered message so it doesn't use up the daily quota.
-                try:
-                    db.delete(user_msg)
-                    db.commit()
-                except Exception:
-                    db.rollback()
-            if full_reply:
-                reply_text = "".join(full_reply)
-                assistant_msg = MentorMessage(
-                    conversation_id=convo.id,
-                    user_id=current_user.id,
-                    role="assistant",
-                    content=reply_text,
-                )
-                db.add(assistant_msg)
-                db.commit()
-                db.refresh(assistant_msg)
-                yield f"data: {_json.dumps({'done': True, 'id': assistant_msg.id, 'created_at': assistant_msg.created_at.isoformat()})}\n\n"
+            with anyio.CancelScope(shield=True):
+                if gen is not None and hasattr(gen, "aclose"):
+                    try:
+                        await gen.aclose()
+                    except BaseException:
+                        pass
+                if not persisted:
+                    reply_text = "".join(full_reply)
+                    cleanup_budget = max(0.5, min(settings.AI_FINALIZATION_RESERVE_SECONDS, req_ctx.remaining_finalization() or settings.AI_FINALIZATION_RESERVE_SECONDS))
+                    t_cln0 = time.perf_counter()
+                    try:
+                        await asyncio.wait_for(
+                            asyncio.to_thread(
+                                _cleanup_or_persist_interrupted_sync,
+                                convo_id=convo_id,
+                                user_id=current_user.id,
+                                user_msg_id=user_msg_id,
+                                reply_text=reply_text,
+                                error_code=failure_code,
+                                request_id=req_ctx.request_id,
+                            ),
+                            timeout=cleanup_budget,
+                        )
+                        persisted = True
+                    except Exception as cleanup_exc:
+                        logger.error(
+                            "[Stream] Shielded cleanup timed out/failed error_code=%s: %s",
+                            failure_code,
+                            cleanup_exc,
+                        )
+                    finalization_ms += (time.perf_counter() - t_cln0) * 1000.0
+            req_ctx.set_trace(
+                status=stream_status,
+                error_code=None if stream_status == "completed" else failure_code,
+                finalization_ms=round(finalization_ms, 2),
+            )
+            if not has_middleware_hook:
+                _emit_telemetry_once()
 
     return StreamingResponse(
         event_generator(),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
-    )
-
-
-# ---------------------------------------------------------------------------
-# Legacy endpoint (kept for backwards compat if anything still calls /message)
-# ---------------------------------------------------------------------------
-
-@router.post("/message")
-async def send_message_legacy(
-    body,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(deps.get_current_active_user),
-):
-    raise HTTPException(
-        status_code=410,
-        detail="Use POST /api/v1/mentor/conversations/{id}/message instead.",
     )
 
 

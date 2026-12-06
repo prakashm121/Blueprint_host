@@ -59,11 +59,14 @@ frontend/
     ├── index.css
     │
     ├── lib/
-    │   └── supabase.js             # Supabase client (VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY)
+    │   ├── supabase.js             # Supabase client (VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY)
+    │   ├── theme.js                # Dark/light theme state (getTheme, setTheme, useTheme)
+    │   └── motion.js               # Motion utilities
     │
     ├── components/
     │   ├── Layout.jsx               # Sidebar + <Outlet/> shell for protected pages
-    │   ├── Sidebar.jsx               # Nav + mounts Notifications as a slide-over panel
+    │   ├── Sidebar.jsx               # Nav + Notifications slide-over + ThemeToggle
+    │   ├── ThemeToggle.jsx           # Theme switcher (plus BrandMark, FetchBar, FilterSheet, LoadingScreen, Reveal)
     │   └── ProtectedRoute.jsx        # Auth gate — checks session + onboarding_completed
     │
     ├── data/                        # Static filter option mirrors (no API round-trip)
@@ -179,7 +182,7 @@ This is the single most important architectural fact for understanding the front
 - `Planner.jsx` — `profiles`
 - `Mentor.jsx` — `users` directly, but mentor *messages* go straight to the backend via `fetch(VITE_API_BASE_URL + ...)`, not through `api.js`
 - `ResumeAnalyser.jsx` — `users`
-- `VaultDashboard.jsx` — `@tanstack/react-query`'s `useInfiniteQuery` against Supabase `vault_items`
+- `VaultDashboard.jsx` — uses backend API (`/api/v1/vault/?last_id=...`) via `@tanstack/react-query`'s `useInfiniteQuery` (invalidates on bookmark create/delete across Hub & Mentor)
 
 If you're adding a new page, decide deliberately which model fits: backend API when there's business logic, AI calls, or write validation involved; direct Supabase reads when it's a simple RLS-scoped query and the round-trip through FastAPI would just be a pass-through.
 
@@ -202,7 +205,8 @@ Everything else — hub content, planner tasks, vault items, resume analysis sta
 The backend rate-limits AI features (see the backend README). The UI surfaces the server's explanation rather than a generic error:
 
 - **Mentor:** a `429` on the stream request is shown as an assistant message with the server's `detail` (e.g. the per-conversation, per-day, or per-minute limit), not "Sorry, I could not respond".
-- **Resume Analyser:** shows the `detail` from a `429` ("one new resume per day"). Re-uploading the **same** file is free — the backend returns the existing analysis and the page polls it as normal.
+- **Resume Analyser:** shows the `detail` from a `429` ("2 new resumes per day"). Re-uploading the **same** file is free — the backend returns the existing analysis cleanly.
+- **Full architecture diagrams:** See [`../ARCHITECTURE.md`](../ARCHITECTURE.md).
 
 ---
 

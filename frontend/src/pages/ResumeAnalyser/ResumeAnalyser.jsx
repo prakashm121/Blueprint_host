@@ -14,7 +14,6 @@ import {
 import clsx from 'clsx';
 
 export default function ResumeAnalyser() {
-  const [file, setFile] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState(null);
   const [analysis, setAnalysis] = useState(null);
@@ -112,7 +111,6 @@ export default function ResumeAnalyser() {
       return;
     }
 
-    setFile(selectedFile);
     lastFileRef.current = selectedFile;
     setError(null);
     setUploading(true);
