@@ -40,7 +40,7 @@ flowchart TB
 
     subgraph Data["Managed Data & Cache"]
         SB_AUTH["Supabase Auth<br/>(Google OAuth)"]
-        PG[("Supabase PostgreSQL<br/>21 Alembic Migrations")]
+        PG[("Supabase PostgreSQL<br/>18 Alembic Migrations")]
         REDIS[("Upstash Redis<br/>Cache / Circuit Breaker / Locks / Quotas / Broker")]
     end
 
@@ -151,7 +151,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    MSG["POST /mentor/conversations/{id}/stream<br/>Burst 6/min + Convo 40 + Daily 60 + <=4000 chars"] --> FAST["Stage 1: Deterministic Classifier<br/>(app/services/mentor/classifier.py)"]
+    MSG["POST /mentor/conversations/{id}/stream<br/>Burst 6/min + Convo 40 + Daily 60 + max 4000 chars"] --> FAST["Stage 1: Deterministic Classifier<br/>(app/services/mentor/classifier.py)"]
 
     FAST -->|"Standalone greeting / ack<br/>(hi, thanks, how are you, ok)"| DET_GREET["Deterministic Greeting Fast-Path<br/>source=greeting_deterministic<br/>Zero context-build queries, Zero LLM calls"]
     FAST -->|"Strong Mentor override / Explicit Teacher / Keyword rules"| ROUTE_SET["Resolved RouteDecision<br/>source=fast_path<br/>mode, active_topic, teaching_task, complexity"]
@@ -201,7 +201,7 @@ sequenceDiagram
 
     PG-->>Hook: Transaction Committed
     Hook->>Redis: Fast-path Monotonic Lua Sync
-    Note over Hook,Redis: On transient Redis failure, logged warning;<br/>pending outbox row guarantees recovery.
+    Note over Hook,Redis: On transient Redis failure, log warning -<br/>pending outbox row guarantees recovery.
 
     Beat->>Worker: Trigger process_outbox
     Worker->>PG: pg_try_advisory_lock + Reclaim expired in_progress leases<br/>(Attempt count NOT double-incremented)
@@ -210,9 +210,9 @@ sequenceDiagram
     alt Redis Sync Succeeded
         Worker->>PG: TX2: Conditional UPDATE status='processed', processed_at=now<br/>WHERE id=? AND status='in_progress' AND claim_token=?
     else Redis Unavailable / Error
-        Worker->>PG: TX2: Conditional UPDATE -> If attempts < max:<br/>status='pending', next_attempt_at=now + backoff (30s..300s)<br/>Else: status='dead_letter', dead_lettered_at=now
+        Worker->>PG: TX2: Conditional UPDATE -> If attempts below max:<br/>status='pending', next_attempt_at=now + backoff (30s..300s)<br/>Else: status='dead_letter', dead_lettered_at=now
     end
-    Worker->>PG: cleanup_outbox_events() batched DELETE (LIMIT 500)<br/>processed_at > 24h | dead_lettered_at > 7d
+    Worker->>PG: cleanup_outbox_events() batched DELETE (LIMIT 500)<br/>processed_at older than 24h | dead_lettered_at older than 7d
 ```
 
 > [!NOTE]
@@ -271,7 +271,7 @@ flowchart TD
 
     subgraph Restock["Scheduled 6h Quiz Restock"]
         CRON_Q["GitHub Action quiz-restock.yml (0 */6 * * *)"] -->|X-Internal-Secret| INT_Q["POST /api/v1/internal/quiz-restock<br/>_verify_internal_secret()"]
-        INT_Q --> BULK_Q["bulk_restock_questions(max_scopes=1)<br/>Scan inventory < LOW_THRESHOLD -> Gemini fill"]
+        INT_Q --> BULK_Q["bulk_restock_questions(max_scopes=1)<br/>Scan inventory below LOW_THRESHOLD -> Gemini fill"]
     end
 ```
 
