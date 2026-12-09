@@ -321,6 +321,7 @@ async def test_stream_hub_direct_route_skips_semantic_classifier_and_uses_pk_loo
                     "source": "interview_hub",
                     "item_type": "interview",
                     "item_id": iq_id,
+                    "category": "Security & Networking",
                     "skill": "Distributed Systems",
                     "difficulty": "Hard",
                 },
@@ -426,3 +427,34 @@ async def test_gateway_minimal_thinking_and_teacher_prompt_scaling(monkeypatch):
     hub_low_prompt = get_teacher_prompt(hub_ctx, "GIL", "theory", complexity="low")
     assert "ACTIVE INTERVIEW HUB QUESTION" in hub_low_prompt
     assert "FINAL QUALITY CHECK" in hub_low_prompt
+
+
+def test_build_teacher_context_related_skills_joins_skill_category(monkeypatch):
+    Session = _make_sqlite_session()
+    db = Session()
+    user = User(
+        email="cat@example.com",
+        full_name="Cat Student",
+        supabase_id="supa-cat",
+        is_active=True,
+        target_role="Backend Engineer",
+    )
+    sk_fast = Skill(skill_key="fastapi", skill_type="technical", category="Backend")
+    sk_django = Skill(skill_key="django", skill_type="technical", category="Backend")
+    db.add_all([user, sk_fast, sk_django])
+    db.flush()
+    db.add_all([
+        UserSkillAssessment(user_id=user.id, skill_id=sk_fast.id, role="Backend Engineer", self_rated_confidence=70),
+        UserSkillAssessment(user_id=user.id, skill_id=sk_django.id, role="Backend Engineer", self_rated_confidence=82),
+    ])
+    db.commit()
+    db.refresh(user)
+
+    monkeypatch.setattr(context_builder, "get_cache", lambda key: [])
+    monkeypatch.setattr(context_builder, "set_cache", lambda key, val, ttl_seconds=600: None)
+
+    ctx = context_builder.build_teacher_context(db, user, "FastAPI")
+    assert ctx["student_confidence"] == 70
+    assert ctx["skill_category"] == "Backend"
+    assert ctx["related_skills_in_category"]["Django"] == 82
+    db.close()

@@ -369,19 +369,21 @@ def build_teacher_context(
     related_skills: dict[str, int] = {}
     if matched_category:
         category_skills = get_skills_in_category(role, matched_category)
-        confidence_map_rows = (
-            db.query(UserSkillAssessment)
-            .filter(
-                UserSkillAssessment.user_id == user.id,
-                UserSkillAssessment.role == role,
-                UserSkillAssessment.category == matched_category,
+        if category_skills:
+            confidence_map_rows = (
+                db.query(Skill.skill_key, UserSkillAssessment.self_rated_confidence)
+                .join(Skill, UserSkillAssessment.skill_id == Skill.id)
+                .filter(
+                    UserSkillAssessment.user_id == user.id,
+                    UserSkillAssessment.role == role,
+                    Skill.category == matched_category,
+                )
+                .all()
             )
-            .all()
-        )
-        cat_confidence_map = {row.skill_key: int(row.self_rated_confidence) for row in confidence_map_rows}
-        for s in category_skills:
-            if s["key"] != matched_key:  # exclude the topic itself
-                related_skills[s["label"]] = cat_confidence_map.get(s["key"], 25)
+            cat_confidence_map = {row.skill_key: int(row.self_rated_confidence) for row in confidence_map_rows}
+            for s in category_skills:
+                if s["key"] != matched_key:  # exclude the topic itself
+                    related_skills[s["label"]] = cat_confidence_map.get(s["key"], 25)
 
     dsa_problems = []
     algorithmic_keywords = {
