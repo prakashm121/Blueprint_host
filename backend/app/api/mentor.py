@@ -28,7 +28,13 @@ from app.db.session import SessionLocal, get_db
 from app.models.user import User
 from app.models.mentor import MentorConversation, MentorMessage
 from app.services.context_builder import build_teacher_context
-from app.services.mentor.classifier import resolve_route_deterministically
+from app.services.mentor.classifier import (
+    ConversationRouteDecision,
+    detect_teacher_task,
+    estimate_deterministic_complexity,
+    infer_teaching_mode,
+    resolve_route_deterministically,
+)
 from app.services.mentor.service import (
     generate_greeting_response_stream,
     generate_teacher_response_stream,
@@ -281,6 +287,55 @@ def _cleanup_or_persist_interrupted_sync(
         db.close()
 
 
+def _resolve_hub_direct_route(
+    seed_ctx: dict,
+    *,
+    message: str,
+    prev_mode: Optional[str],
+    prev_topic: Optional[str],
+) -> Optional[ConversationRouteDecision]:
+    """Build deterministic Teacher route decision for direct Interview Hub button launches."""
+    hub_src = seed_ctx.get("source")
+    if hub_src not in ("interview_hub", "dsa_hub", "dsa_topic"):
+        return None
+
+    raw_topics = seed_ctx.get("topics")
+    first_dsa_topic = raw_topics[0] if isinstance(raw_topics, list) and raw_topics else None
+    clean_topic = (
+        seed_ctx.get("skill")
+        or seed_ctx.get("topic")
+        or first_dsa_topic
+        or seed_ctx.get("category")
+        or prev_topic
+        or "General"
+    )
+    if isinstance(clean_topic, str):
+        clean_topic = clean_topic.strip()[:120] or "General"
+    else:
+        clean_topic = "General"
+
+    t_intent = "dsa" if hub_src in ("dsa_hub", "dsa_topic") else infer_teaching_mode(message.lower(), clean_topic)
+    t_task = detect_teacher_task(message)
+    complexity = (
+        "medium"
+        if hub_src in ("interview_hub", "dsa_hub")
+        else estimate_deterministic_complexity(message, mode="teacher", teaching_task=t_task)
+    )
+    return ConversationRouteDecision(
+        conversation_mode="teacher",
+        current_topic=clean_topic,
+        mentor_task="general",
+        teaching_intent=t_intent,
+        teaching_task=t_task,
+        complexity=complexity,
+        action="switch_to_teacher" if prev_mode != "teacher" else "stay",
+        source="hub_direct",
+        needs_semantic_classification=False,
+        confidence=1.0,
+        is_smalltalk=False,
+    )
+
+
 def _apply_optimistic_state_and_teacher_ctx_sync(
     *,
     convo_id: int,
@@ -393,9 +448,15 @@ async def stream_message(
 
         prev_mode, prev_topic = convo.agent_mode, convo.active_topic
         expected_state_ver = int(getattr(convo, "state_version", 1) or 1)
+        seed_ctx = body.seed_context if isinstance(body.seed_context, dict) else None
 
         t_det0 = time.perf_counter()
-        route_decision = resolve_route_deterministically(
+        hub_decision = (
+            _resolve_hub_direct_route(seed_ctx, message=trimmed, prev_mode=prev_mode, prev_topic=prev_topic)
+            if seed_ctx
+            else None
+        )
+        route_decision = hub_decision or resolve_route_deterministically(
             current_mode=prev_mode,
             current_topic=prev_topic,
             message=trimmed,
@@ -448,7 +509,18 @@ async def stream_message(
             and route_decision.conversation_mode == "teacher"
         ):
             t_ctx0 = time.perf_counter()
-            teacher_ctx = build_teacher_context(pre_db, current_user, route_decision.current_topic)
+            if seed_ctx is not None:
+                try:
+                    teacher_ctx = build_teacher_context(
+                        pre_db,
+                        current_user,
+                        route_decision.current_topic,
+                        seed_context=seed_ctx,
+                    )
+                except TypeError:
+                    teacher_ctx = build_teacher_context(pre_db, current_user, route_decision.current_topic)
+            else:
+                teacher_ctx = build_teacher_context(pre_db, current_user, route_decision.current_topic)
             teacher_ctx_ms = (time.perf_counter() - t_ctx0) * 1000.0
             req_ctx.set_trace(context_ms=round(teacher_ctx_ms, 2))
             logger.info("[Latency] DB/Context (Teacher): %.3fs", teacher_ctx_ms / 1000.0)

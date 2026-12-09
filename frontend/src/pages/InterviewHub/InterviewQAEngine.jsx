@@ -263,6 +263,16 @@ export default function InterviewQAEngine() {
           </button>
           <Link
             to={`/mentor?teach=${encodeURIComponent(selectedQuestion?.title || '')}`}
+            state={{
+              seedContext: {
+                source: 'interview_hub',
+                item_type: 'interview',
+                item_id: selectedQuestion?.id ?? null,
+                skill: selectedQuestion?.skill || null,
+                category: selectedQuestion?.category || null,
+                difficulty: selectedQuestion?.difficulty || null,
+              },
+            }}
             data-tip="Ask the mentor to teach this"
             aria-label="Ask the AI mentor to teach this"
             className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border-subtle bg-surface-container-low text-on-surface-variant transition-colors hover:border-primary/30 hover:text-primary"

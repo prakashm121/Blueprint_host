@@ -575,13 +575,21 @@ async def generate_teacher_response_stream(
                 complexity=complexity,
             )
 
+    effective_thinking = "minimal" if (complexity or "").strip().lower() == "low" else complexity
     if request_context is not None:
-        request_context.set_trace(teaching_intent=mode, complexity=complexity, thinking_level=complexity)
+        request_context.set_trace(teaching_intent=mode, complexity=complexity, thinking_level=effective_thinking)
 
-    if "teaching_task" in inspect.signature(get_teacher_prompt).parameters and t_task != "explain":
-        prompt = get_teacher_prompt(context=context, teach_topic=topic, teaching_mode=mode, teaching_task=t_task)
-    else:
-        prompt = get_teacher_prompt(context=context, teach_topic=topic, teaching_mode=mode)
+    prompt_sig = inspect.signature(get_teacher_prompt).parameters
+    tp_kwargs: dict = {
+        "context": context,
+        "teach_topic": topic,
+        "teaching_mode": mode,
+    }
+    if "teaching_task" in prompt_sig and t_task != "explain":
+        tp_kwargs["teaching_task"] = t_task
+    if "complexity" in prompt_sig:
+        tp_kwargs["complexity"] = complexity
+    prompt = get_teacher_prompt(**tp_kwargs)
 
     for turn in history[-6:]:
         role = turn["role"].capitalize()
@@ -593,6 +601,8 @@ async def generate_teacher_response_stream(
             "Note: The student sent casual conversation/greeting, NOT a technical question and NOT a request to explain or repeat any topic. "
             "Reply warmly in 1-2 short sentences only, do NOT teach any technical concept yet, and ask what they would like to learn or clarify next."
         )
+    elif (complexity or "").strip().lower() == "low" and not context.get("hub_item"):
+        prompt += f"\n\nUser:\n{message}\n\nProvide a clear, direct, and concise explanation."
     else:
         prompt += f"\n\nUser:\n{message}\n\nPlease provide a complete and detailed answer."
 
@@ -603,7 +613,7 @@ async def generate_teacher_response_stream(
         "request_context": request_context,
     }
     if _gateway_accepts_thinking_level():
-        stream_kwargs["thinking_level"] = complexity
+        stream_kwargs["thinking_level"] = effective_thinking
 
     async for chunk in ai_gateway.generate_stream(**stream_kwargs):
         yield chunk
@@ -624,8 +634,9 @@ async def generate_mentor_response_stream(
         if precomputed is not None
         else estimate_deterministic_complexity(message, mode="mentor", is_smalltalk=_is_greeting_or_ack(message))
     )
+    effective_thinking = "minimal" if (complexity or "").strip().lower() == "low" else complexity
     if request_context is not None:
-        request_context.set_trace(complexity=complexity, thinking_level=complexity)
+        request_context.set_trace(complexity=complexity, thinking_level=effective_thinking)
 
     prompt = get_mentor_prompt(context)
     for turn in history[-6:]:
@@ -641,7 +652,7 @@ async def generate_mentor_response_stream(
         "request_context": request_context,
     }
     if _gateway_accepts_thinking_level():
-        stream_kwargs["thinking_level"] = complexity
+        stream_kwargs["thinking_level"] = effective_thinking
 
     async for chunk in ai_gateway.generate_stream(**stream_kwargs):
         yield chunk

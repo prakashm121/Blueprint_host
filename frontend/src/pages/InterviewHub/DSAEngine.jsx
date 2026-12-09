@@ -113,6 +113,7 @@ function ProblemCard({ problem, onOpen, companyFilter, savedIds }) {
               <Link
                 key={t}
                 to={`/mentor?teach=${encodeURIComponent(t)}`}
+                state={{ seedContext: { source: 'dsa_topic', topic: t } }}
                 onClick={e => e.stopPropagation()}
                 className="inline-flex items-center min-h-8 sm:min-h-0 px-2 py-0.5 bg-surface-container-low rounded border border-border-subtle text-xs hover:border-primary/40 hover:text-primary transition-colors"
                 title={`Ask AI to teach: ${t}`}

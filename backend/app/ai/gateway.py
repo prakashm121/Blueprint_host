@@ -78,7 +78,7 @@ def normalize_stream_thinking_level(level: Optional[str]) -> str:
     if not settings.AI_ENABLE_ADAPTIVE_THINKING:
         return "low"
     norm = (level or "low").strip().lower()
-    if norm in ("low", "medium", "high"):
+    if norm in ("minimal", "low", "medium", "high"):
         return norm
     return "medium"
 
@@ -151,8 +151,9 @@ class AIGateway:
         self,
         task: str,
         model_override: str | None = None,
+        complexity: str | None = None,
     ) -> list[str]:
-        return self.router.get_candidate_pool(task, model_override=model_override)
+        return self.router.get_candidate_pool(task, model_override=model_override, complexity=complexity)
 
     def _classify_error(self, e: Exception) -> Optional[str]:
         status_code = getattr(e, "code", getattr(e, "status", None))
@@ -576,13 +577,30 @@ class AIGateway:
                 pre_token_timeout=timeout if timeout is not None else None,
             )
 
-        candidate_pool = self._resolve_models(task, model_override)
-        models = await self.router.select_from_pool(
-            candidate_pool,
-            model_override=model_override,
-            force_model_override=force_model_override,
-            task=task,
-        )
+        stream_complexity = ctx.trace.get("complexity")
+        if stream_complexity is None and thinking_level in ("minimal", "low", "medium", "high"):
+            stream_complexity = "low" if thinking_level == "minimal" else thinking_level
+
+        try:
+            candidate_pool = self._resolve_models(task, model_override, complexity=stream_complexity)
+        except TypeError:
+            candidate_pool = self._resolve_models(task, model_override)
+
+        try:
+            models = await self.router.select_from_pool(
+                candidate_pool,
+                model_override=model_override,
+                force_model_override=force_model_override,
+                task=task,
+                complexity=stream_complexity,
+            )
+        except TypeError:
+            models = await self.router.select_from_pool(
+                candidate_pool,
+                model_override=model_override,
+                force_model_override=force_model_override,
+                task=task,
+            )
 
         effective_thinking = normalize_stream_thinking_level(
             thinking_level if thinking_level is not None else ctx.trace.get("thinking_level", "low")
@@ -600,7 +618,7 @@ class AIGateway:
             per_model_kwargs = dict(base_config_kwargs)
             applied_cfg_dict: Optional[dict[str, Any]] = None
             if task in ("mentor_response", "teacher_response", "greeting_response"):
-                lvl = "low" if task == "greeting_response" else effective_thinking
+                lvl = "minimal" if task == "greeting_response" else effective_thinking
                 tcfg = build_thinking_config(model_name, lvl)
                 per_model_kwargs["thinking_config"] = tcfg
                 if task in ("mentor_response", "teacher_response"):

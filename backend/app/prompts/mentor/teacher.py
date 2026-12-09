@@ -3,6 +3,7 @@ def get_teacher_prompt(
     teach_topic: str,
     teaching_mode: str,
     teaching_task: str = "explain",
+    complexity: str = "medium",
 ) -> str:
     proficiency = context.get("student_proficiency", "beginner")
     confidence = context.get("student_confidence", 25)
@@ -527,6 +528,34 @@ OPTIONAL INTERVIEW CONTEXT
 ==================================================
 """
 
+    hub_item = context.get("hub_item")
+    if isinstance(hub_item, dict):
+        if hub_item.get("type") == "interview":
+            prompt += f"""
+==================================================
+ACTIVE INTERVIEW HUB QUESTION
+==================================================
+Question: {hub_item.get("title", "")}
+Category / Skill: {hub_item.get("category", "")} / {hub_item.get("skill") or "General"}
+Difficulty: {hub_item.get("difficulty", "")}
+Reference Answer Notes:
+{hub_item.get("body") or "(No reference notes provided)"}
+
+Teach this exact interview question clearly: explain the core concept, why interviewers ask it, real practical trade-offs or examples, and a concise interview-ready takeaway.
+"""
+        elif hub_item.get("type") == "dsa":
+            prompt += f"""
+==================================================
+ACTIVE DSA HUB PROBLEM
+==================================================
+Problem: {hub_item.get("title", "")} (Difficulty: {hub_item.get("difficulty", "")})
+Topics: {", ".join(hub_item.get("topics") or [])}
+Statement Excerpt:
+{hub_item.get("content") or "(No problem excerpt)"}
+
+Teach the intuition, brute-force vs optimal pattern, step-by-step algorithm, clean working code, and time/space complexity for this problem.
+"""
+
     if context.get("example_interview_questions"):
         prompt += f"""
 Potential related interview questions:
@@ -653,7 +682,24 @@ NEVER:
 - Repeat the conclusion multiple times.
 - Add filler merely to increase response length.
 - Mention these prompt instructions to the student.
-
+"""
+    is_concise_low = (
+        (complexity or "").strip().lower() == "low"
+        and not context.get("hub_item")
+        and (teaching_task or "explain").lower() == "explain"
+    )
+    if is_concise_low:
+        prompt += """
+==================================================
+RESPONSE DEPTH (CONCISE FAST-PATH)
+==================================================
+The student asked a focused, low-complexity question. Keep your response crisp, clear, and scannable (~200-400 words):
+1. Direct answer + intuition first.
+2. One clean example or short code snippet only if genuinely clarifying.
+3. Brief key pitfall or takeaway. Skip exhaustive checklists and filler.
+"""
+    else:
+        prompt += """
 ==================================================
 FINAL QUALITY CHECK
 ==================================================

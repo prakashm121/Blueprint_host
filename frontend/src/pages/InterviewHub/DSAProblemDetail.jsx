@@ -261,6 +261,7 @@ export default function DSAProblemDetail() {
                   <Link
                     key={tag}
                     to={`/mentor?teach=${encodeURIComponent(tag)}`}
+                    state={{ seedContext: { source: 'dsa_topic', topic: tag } }}
                     className="px-3 py-1 bg-surface-container-low border border-border-subtle rounded-lg text-xs text-on-surface hover:border-primary/40 hover:text-primary hover:bg-primary/5 transition-colors cursor-pointer flex items-center gap-1"
                     title={`Ask AI to teach: ${tag}`}
                   >
@@ -346,6 +347,15 @@ export default function DSAProblemDetail() {
             </p>
             <Link
               to={`/mentor?teach=${encodeURIComponent(problem?.title || '')}`}
+              state={{
+                seedContext: {
+                  source: 'dsa_hub',
+                  item_type: 'dsa',
+                  item_id: problem?.id ?? null,
+                  difficulty: problem?.difficulty || null,
+                  topics: topics.slice(0, 5),
+                },
+              }}
               className="flex items-center justify-center gap-2 w-full py-2 bg-primary/10 text-primary border border-primary/20 hover:bg-primary hover:text-on-primary text-xs font-bold rounded-xl transition-all"
             >
               <span className="material-symbols-outlined text-sm">auto_awesome</span>

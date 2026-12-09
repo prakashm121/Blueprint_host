@@ -377,10 +377,10 @@ async def test_prompt_and_history_invariance(monkeypatch):
         "related_skills_in_category": {"SQL": 70},
         "target_role": "Backend Engineer",
     }
-    expected_teacher = get_teacher_prompt(teacher_ctx_data, "Load Balancing", "backend")
+    expected_teacher = get_teacher_prompt(teacher_ctx_data, "Load Balancing", "backend", complexity="low")
     for t in history[-6:]:
         expected_teacher += f"\n{t['role'].capitalize()}: {t['content']}"
-    expected_teacher += "\n\nUser:\nExplain round robin\n\nPlease provide a complete and detailed answer."
+    expected_teacher += "\n\nUser:\nExplain round robin\n\nProvide a clear, direct, and concise explanation."
 
     out2 = [c async for c in mentor_service.generate_teacher_response_stream(teacher_ctx_data, "Load Balancing", "Explain round robin", history, request_context=ctx)]
     assert out2 == ["ok"]

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useAuthStore } from '../../store/authStore';
 import { supabase } from '../../lib/supabase';
@@ -15,122 +15,122 @@ const SUGGESTIONS = [
   'Suggest system design topics',
 ];
 
-const AssistantMessage = React.memo(function AssistantMessage({ content, streaming }) {
-  if (streaming) {
-    return (
-      <div className="whitespace-pre-wrap break-words text-sm leading-7 text-on-surface-variant">
-        {content}
-        <span className="inline-block w-1.5 h-4 ml-1 align-middle bg-primary-fixed-dim rounded-sm animate-pulse" />
-      </div>
+const MARKDOWN_COMPONENTS = {
+  h1: ({ children }) => (
+    <h1 className="text-xl font-bold text-on-surface mt-2 mb-4">
+      {children}
+    </h1>
+  ),
+  h2: ({ children }) => (
+    <h2 className="text-lg font-bold text-on-surface mt-6 mb-3">
+      {children}
+    </h2>
+  ),
+  h3: ({ children }) => (
+    <h3 className="text-base font-semibold text-on-surface mt-5 mb-2">
+      {children}
+    </h3>
+  ),
+  p: ({ children }) => (
+    <p className="mb-4 last:mb-0">
+      {children}
+    </p>
+  ),
+  strong: ({ children }) => (
+    <strong className="font-semibold text-on-surface">
+      {children}
+    </strong>
+  ),
+  ul: ({ children }) => (
+    <ul className="list-disc pl-6 space-y-2 mb-4">
+      {children}
+    </ul>
+  ),
+  ol: ({ children }) => (
+    <ol className="list-decimal pl-6 space-y-2 mb-4">
+      {children}
+    </ol>
+  ),
+  li: ({ children }) => (
+    <li className="pl-1">
+      {children}
+    </li>
+  ),
+  blockquote: ({ children }) => (
+    <blockquote className="border-l-2 border-primary-container/50 pl-4 my-4 italic text-on-surface-variant/80">
+      {children}
+    </blockquote>
+  ),
+  code: ({ className, children, ...props }) => {
+    const match = /language-(\w+)/.exec(className || '');
+    return !match ? (
+      <code
+        className="px-1.5 py-0.5 mx-0.5 rounded-md bg-surface-container-high text-primary-fixed-dim text-[13px] font-mono"
+        {...props}
+      >
+        {children}
+      </code>
+    ) : (
+      <code
+        className="text-[13px] leading-6 font-mono"
+        {...props}
+      >
+        {children}
+      </code>
     );
-  }
+  },
+  pre: ({ children }) => (
+    <pre className="my-5 p-4 rounded-xl bg-background-deep border border-border-subtle overflow-x-auto shadow-inner">
+      {children}
+    </pre>
+  ),
+  a: ({ children, href }) => (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="text-primary-fixed-dim hover:underline [overflow-wrap:anywhere]"
+    >
+      {children}
+    </a>
+  ),
+  hr: () => (
+    <hr className="my-6 border-border-subtle" />
+  ),
+  table: ({ children }) => (
+    <div className="overflow-x-auto my-5 rounded-xl border border-border-subtle">
+      <table className="w-full text-sm">
+        {children}
+      </table>
+    </div>
+  ),
+  th: ({ children }) => (
+    <th className="px-4 py-3 text-left font-semibold text-on-surface bg-surface-container">
+      {children}
+    </th>
+  ),
+  td: ({ children }) => (
+    <td className="px-4 py-3 border-t border-border-subtle">
+      {children}
+    </td>
+  ),
+};
+
+const AssistantMessage = React.memo(function AssistantMessage({ content, streaming }) {
   return (
     <div className="prose prose-invert max-w-none text-sm leading-7 text-on-surface-variant">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        components={{
-          h1: ({ children }) => (
-            <h1 className="text-xl font-bold text-on-surface mt-2 mb-4">
-              {children}
-            </h1>
-          ),
-          h2: ({ children }) => (
-            <h2 className="text-lg font-bold text-on-surface mt-6 mb-3">
-              {children}
-            </h2>
-          ),
-          h3: ({ children }) => (
-            <h3 className="text-base font-semibold text-on-surface mt-5 mb-2">
-              {children}
-            </h3>
-          ),
-          p: ({ children }) => (
-            <p className="mb-4 last:mb-0">
-              {children}
-            </p>
-          ),
-          strong: ({ children }) => (
-            <strong className="font-semibold text-on-surface">
-              {children}
-            </strong>
-          ),
-          ul: ({ children }) => (
-            <ul className="list-disc pl-6 space-y-2 mb-4">
-              {children}
-            </ul>
-          ),
-          ol: ({ children }) => (
-            <ol className="list-decimal pl-6 space-y-2 mb-4">
-              {children}
-            </ol>
-          ),
-          li: ({ children }) => (
-            <li className="pl-1">
-              {children}
-            </li>
-          ),
-          blockquote: ({ children }) => (
-            <blockquote className="border-l-2 border-primary-container/50 pl-4 my-4 italic text-on-surface-variant/80">
-              {children}
-            </blockquote>
-          ),
-          code: ({ className, children, ...props }) => {
-            const match = /language-(\w+)/.exec(className || '');
-            return !match ? (
-              <code
-                className="px-1.5 py-0.5 mx-0.5 rounded-md bg-surface-container-high text-primary-fixed-dim text-[13px] font-mono"
-                {...props}
-              >
-                {children}
-              </code>
-            ) : (
-              <code
-                className="text-[13px] leading-6 font-mono"
-                {...props}
-              >
-                {children}
-              </code>
-            );
-          },
-          pre: ({ children }) => (
-            <pre className="my-5 p-4 rounded-xl bg-background-deep border border-border-subtle overflow-x-auto shadow-inner">
-              {children}
-            </pre>
-          ),
-          a: ({ children, href }) => (
-            <a
-              href={href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-primary-fixed-dim hover:underline [overflow-wrap:anywhere]"
-            >
-              {children}
-            </a>
-          ),
-          hr: () => (
-            <hr className="my-6 border-border-subtle" />
-          ),
-          table: ({ children }) => (
-            <div className="overflow-x-auto my-5 rounded-xl border border-border-subtle">
-              <table className="w-full text-sm">
-                {children}
-              </table>
-            </div>
-          ),
-          th: ({ children }) => (
-            <th className="px-4 py-3 text-left font-semibold text-on-surface bg-surface-container">
-              {children}
-            </th>
-          ),
-          td: ({ children }) => (
-            <td className="px-4 py-3 border-t border-border-subtle">
-              {children}
-            </td>
-          ),
-        }}
+        components={MARKDOWN_COMPONENTS}
       >
         {content}
       </ReactMarkdown>
+      {streaming && (
+        <span
+          aria-hidden="true"
+          className="inline-block w-1.5 h-4 mt-1 align-middle bg-primary-fixed-dim rounded-sm animate-pulse"
+        />
+      )}
     </div>
   );
 });
@@ -143,14 +143,25 @@ export default function Mentor() {
   const [loading, setLoading] = useState(false);
   const [streamingContent, setStreamingContent] = useState('');
   const streamDisplayedRef = useRef('');
+  const streamRafRef = useRef(null);
   const resetVisualStream = () => {
+    if (streamRafRef.current !== null) {
+      cancelAnimationFrame(streamRafRef.current);
+      streamRafRef.current = null;
+    }
     streamDisplayedRef.current = '';
     setStreamingContent('');
   };
+  useEffect(() => () => {
+    if (streamRafRef.current !== null) {
+      cancelAnimationFrame(streamRafRef.current);
+    }
+  }, []);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [mobileHistoryOpen, setMobileHistoryOpen] = useState(false);
   const historySheet = usePresence(mobileHistoryOpen, 200);
   const bottomRef = useRef(null);
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [savedMsgIds, setSavedMsgIds] = useState(new Set());
   const [msgVaultIds, setMsgVaultIds] = useState({});
@@ -240,18 +251,19 @@ export default function Mentor() {
     const teachTopic = searchParams.get('teach');
     if (teachTopic) {
       hasSentTeachRef.current = true;
-      sendMessage(`Teach me about: ${teachTopic}`);
+      const seedCtx = location.state?.seedContext || null;
+      sendMessage(`Teach me about: ${teachTopic}`, seedCtx);
       const newParams = new URLSearchParams(searchParams);
       newParams.delete('teach');
-      setSearchParams(newParams, { replace: true });
+      setSearchParams(newParams, { replace: true, state: null });
     }
-  }, [historyLoading, searchParams, setSearchParams]);
+  }, [historyLoading, location.state, searchParams, setSearchParams]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' });
   }, [streamingContent, messages.length]);
 
-  const sendMessage = async (text) => {
+  const sendMessage = async (text, seedContext = null) => {
   const trimmed = (text || input).trim();
   if (!trimmed || loading) return;
 
@@ -287,7 +299,11 @@ export default function Mentor() {
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ content: trimmed, model_override: selectedModel || null }),
+        body: JSON.stringify({
+          content: trimmed,
+          model_override: selectedModel || null,
+          ...(seedContext ? { seed_context: seedContext } : {}),
+        }),
       }
     );
 
@@ -336,7 +352,7 @@ export default function Mentor() {
         if (parsed.error) {
           console.error('[Stream] backend error:', parsed.error);
           streamErrored = true;
-          setStreamingContent('');
+          resetVisualStream();
           setMessages(prev => [...prev, {
             role: 'assistant',
             content: 'Sorry, I could not respond right now. Please try again.',
@@ -352,13 +368,19 @@ export default function Mentor() {
 
         if (parsed.chunk) {
           streamDisplayedRef.current += parsed.chunk;
-          setStreamingContent(streamDisplayedRef.current);
+          if (streamRafRef.current === null) {
+            streamRafRef.current = requestAnimationFrame(() => {
+              streamRafRef.current = null;
+              setStreamingContent(streamDisplayedRef.current);
+            });
+          }
         }
       }
     }
 
     if (!streamErrored) {
       const finalContent = streamDisplayedRef.current;
+      resetVisualStream();
       if (finalContent) {
         setMessages(prev => [...prev, {
           role: 'assistant',
@@ -366,13 +388,11 @@ export default function Mentor() {
           timestamp: finalTs,
         }]);
       }
-      setStreamingContent('');
     }
 
   } catch (err) {
     console.error('[Mentor Stream]', err);
-    streamDisplayedRef.current = '';
-    setStreamingContent('');
+    resetVisualStream();
     setMessages(prev => [...prev, {
       role: 'assistant',
       content: err.userMessage || 'Sorry, I could not respond right now. Please try again.',

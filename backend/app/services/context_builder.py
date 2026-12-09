@@ -4,7 +4,7 @@ context_builder.py — Builds context dicts passed to AI prompts and planner end
 import json
 import hashlib
 from datetime import date, datetime, timedelta, timezone
-from sqlalchemy import case
+from sqlalchemy import case, func
 from sqlalchemy.orm import Session
 
 from app.models.user import User
@@ -240,38 +240,97 @@ def build_daily_planner_context(
 # Teacher context
 # ---------------------------------------------------------------------------
 
-def build_teacher_context(db: Session, user: User, topic: str | None) -> dict:
-    """Fetches context for a teaching session. Interview questions cached 12 hr shared."""
+def build_teacher_context(
+    db: Session,
+    user: User,
+    topic: str | None,
+    seed_context: dict | None = None,
+) -> dict:
+    """Fetches context for a teaching session (direct PK lookup for Hub items, cached fast-path otherwise)."""
     from app.models.hub import InterviewQuestion, DSAProblem
 
-    topic = topic or "General"
-    topic_hash = hashlib.md5(topic.lower().strip().encode()).hexdigest()
+    seed = seed_context if isinstance(seed_context, dict) else {}
+    hub_source = seed.get("source")
+    hub_item: dict | None = None
 
-    q_cache_key = f"teacher:questions:{topic_hash}"
-    cached_qs = get_cache(q_cache_key)
+    item_type = seed.get("item_type")
+    item_id = seed.get("item_id")
+    if item_type == "interview" and item_id is not None:
+        try:
+            iq = db.query(InterviewQuestion).filter(InterviewQuestion.id == int(item_id)).first()
+            if iq:
+                hub_item = {
+                    "type": "interview",
+                    "id": iq.id,
+                    "title": iq.title,
+                    "body": (iq.body or "")[:1200],
+                    "category": iq.category,
+                    "skill": iq.skill,
+                    "difficulty": iq.difficulty,
+                }
+                topic = iq.skill or iq.category or seed.get("skill") or seed.get("category") or topic
+        except (TypeError, ValueError):
+            pass
+    elif item_type == "dsa" and item_id is not None:
+        try:
+            dp = db.query(DSAProblem).filter(DSAProblem.id == int(item_id)).first()
+            if dp:
+                dp_topics = list(dp.topic_tags or [])[:5]
+                hub_item = {
+                    "type": "dsa",
+                    "id": dp.id,
+                    "frontend_id": dp.frontend_id,
+                    "title": dp.title,
+                    "difficulty": dp.difficulty,
+                    "topics": dp_topics,
+                    "content": (dp.content or "")[:1200],
+                }
+                topic = (dp_topics[0] if dp_topics else None) or seed.get("topic") or topic or "DSA"
+        except (TypeError, ValueError):
+            pass
+    elif seed.get("skill") or seed.get("topic"):
+        topic = seed.get("skill") or seed.get("topic") or topic
 
-    if cached_qs:
-        interview_qs = cached_qs
-    else:
-        iq_rows = (
-            db.query(InterviewQuestion.title, InterviewQuestion.body, InterviewQuestion.difficulty)
-            .filter(InterviewQuestion.skill.ilike(f"%{topic}%"))
-            .order_by(InterviewQuestion.difficulty.asc())
-            .limit(3)
-            .all()
-        )
-        interview_qs = [
-            {"title": r.title, "body": r.body, "difficulty": r.difficulty}
-            for r in iq_rows
-        ]
-        set_cache(q_cache_key, interview_qs, 43200)  # 12 hr
+    topic = (topic or "General").strip()
+    topic_hash = hashlib.md5(topic.lower().encode()).hexdigest()
+
+    interview_qs: list[dict] = []
+    if hub_item is not None:
+        interview_qs = []
+    elif len(topic) <= 50:
+        q_cache_key = f"teacher:questions:{topic_hash}"
+        cached_qs = get_cache(q_cache_key)
+        if cached_qs is not None:
+            interview_qs = cached_qs
+        else:
+            topic_lower_q = topic.lower()
+            iq_rows = (
+                db.query(InterviewQuestion.title, InterviewQuestion.body, InterviewQuestion.difficulty)
+                .filter(func.lower(InterviewQuestion.skill) == topic_lower_q)
+                .order_by(InterviewQuestion.difficulty.asc())
+                .limit(3)
+                .all()
+            )
+            if not iq_rows:
+                iq_rows = (
+                    db.query(InterviewQuestion.title, InterviewQuestion.body, InterviewQuestion.difficulty)
+                    .filter(InterviewQuestion.skill.ilike(f"{topic}%"))
+                    .order_by(InterviewQuestion.difficulty.asc())
+                    .limit(3)
+                    .all()
+                )
+            interview_qs = [
+                {"title": r.title, "body": r.body, "difficulty": r.difficulty}
+                for r in iq_rows
+            ]
+            set_cache(q_cache_key, interview_qs, 43200)  # 12 hr (caches empty hits too)
 
     role = user.target_role or "Software Engineer"
 
     # Find exact skill key and category from taxonomy (more reliable than ilike fuzzy match)
     topic_lower = topic.lower().strip()
     matched_key: str | None = None
-    matched_category: str | None = None
+    matched_category: str | None = seed.get("category") if isinstance(seed.get("category"), str) else None
     for category_name, skills in ROLE_ASSESSMENT_SKILLS.get(role, {}).items():
         for s in skills:
             if s["label"].lower() == topic_lower or s["key"] == topic_lower.replace(" ", "_"):
@@ -286,17 +345,18 @@ def build_teacher_context(db: Session, user: User, topic: str | None) -> dict:
         assessment = (
             db.query(UserSkillAssessment).join(Skill, UserSkillAssessment.skill_id == Skill.id).filter(UserSkillAssessment.user_id == user.id, UserSkillAssessment.role == role, Skill.skill_key == matched_key).first()
         )
-    else:
-        # Fallback: fuzzy match
+    elif len(topic_lower) <= 50:
         assessment = (
             db.query(UserSkillAssessment)
             .join(Skill, UserSkillAssessment.skill_id == Skill.id)
             .filter(
                 UserSkillAssessment.user_id == user.id,
-                Skill.skill_key.ilike(f"%{topic_lower.replace(' ', '_')}%"),
+                Skill.skill_key.ilike(f"{topic_lower.replace(' ', '_')}%"),
             )
             .first()
         )
+    else:
+        assessment = None
 
     if assessment:
         confidence = assessment.self_rated_confidence
@@ -329,7 +389,9 @@ def build_teacher_context(db: Session, user: User, topic: str | None) -> dict:
         "sorting", "searching", "recursion", "backtracking",
         "linked list", "stack", "queue", "heap", "hash",
     }
-    if any(kw in topic_lower for kw in algorithmic_keywords):
+    if hub_item and hub_item.get("type") == "dsa":
+        dsa_problems = []
+    elif any(kw in topic_lower for kw in algorithmic_keywords):
         dsa_rows = (
             db.query(DSAProblem.title, DSAProblem.difficulty, DSAProblem.frontend_id)
             .filter(DSAProblem.topic_tags.contains([topic]))
@@ -351,4 +413,6 @@ def build_teacher_context(db: Session, user: User, topic: str | None) -> dict:
         "related_skills_in_category": related_skills,
         "example_interview_questions": interview_qs,
         "related_dsa_problems": dsa_problems,
+        "hub_source": hub_source,
+        "hub_item": hub_item,
     }

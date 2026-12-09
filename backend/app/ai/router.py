@@ -30,6 +30,7 @@ class ModelRouter:
         self,
         task: str,
         model_override: Optional[str] = None,
+        complexity: Optional[str] = None,
     ) -> list[str]:
         if model_override:
             return [model_override]
@@ -57,8 +58,10 @@ class ModelRouter:
         ):
             base_models = list(settings.GEMINI_MENTOR_MODELS)
             light_models = list(getattr(settings, "GEMINI_LIGHT_MODELS", []))
+            is_low = (complexity or "").strip().lower() == "low"
+            ordered = (light_models + base_models) if (is_low and light_models) else (base_models + light_models)
             combined = []
-            for m in (base_models + light_models):
+            for m in ordered:
                 if m not in combined:
                     combined.append(m)
             if getattr(settings, "AI_INCLUDE_EXPERIMENTAL_MODELS", False):
@@ -76,6 +79,7 @@ class ModelRouter:
         model_override: Optional[str] = None,
         force_model_override: bool = False,
         task: Optional[str] = None,
+        complexity: Optional[str] = None,
     ) -> list[str]:
         snapshots, coordinated = await self.health.get_snapshots(pool)
 
@@ -105,8 +109,11 @@ class ModelRouter:
         max_ttft_age = float(getattr(settings, "AI_HEALTH_TTFT_MAX_AGE_SECONDS", 900.0))
         now_ep = time.time()
         light_set = set(getattr(settings, "GEMINI_LIGHT_MODELS", []))
-        prioritize_light = task in ("teaching_intent", "hybrid_routing", "greeting_response")
-        prioritize_quality = task in (
+        is_low_complexity = (complexity or "").strip().lower() == "low"
+        prioritize_light = task in ("teaching_intent", "hybrid_routing", "greeting_response") or (
+            is_low_complexity and task in ("mentor_response", "teacher_response")
+        )
+        prioritize_quality = not prioritize_light and task in (
             "mentor_response",
             "teacher_response",
             "resume_analysis",
